@@ -18,7 +18,7 @@ Source_Code/
 └── README.md
 ```
 
-Repo có thể vẫn chứa các thư mục gốc phục vụ quá trình phát triển. Bản mã được sắp xếp để nộp nằm trong [`Source_Code`](Source_Code/).
+Bản mã được sắp xếp để nộp nằm trong [`Source_Code`](Source_Code/). Mở `Source_Code/Front-end` bằng Android Studio.
 
 ## Yêu cầu
 
