@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFF8FAFC">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="36dp"
+            android:paddingBottom="32dp">
+
+            <!-- BACK BUTTON -->
+            <TextView
+                android:id="@+id/tv_back"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="‹ Quay lại"
+                android:textSize="16sp"
+                android:textColor="#FF4F46E5"
+                android:textStyle="bold"
+                android:fontFamily="Inter"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginBottom="24dp" />
+
+            <!-- LOGO ICON -->
+            <ImageView
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:src="@mipmap/ic_launcher"
+                android:elevation="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:contentDescription="app_logo" />
+
+            <!-- TITLE -->
+            <TextView
+                android:text="Xác minh Email"
+                android:textSize="26sp"
+                android:textColor="#FF0F172A"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:fontFamily="Inter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp" />
+
+            <!-- SUBTITLE -->
+            <TextView
+                android:text="Chúng tôi vừa gửi mã xác thực gồm 6 chữ số qua email của bạn. Mã có hiệu lực trong 5 phút."
+                android:textSize="14sp"
+                android:textColor="#FF64748B"
+                android:gravity="center"
+                android:fontFamily="Inter"
+                android:lineSpacingExtra="4dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="32dp" />
+
+            <!-- OTP INPUT FIELD -->
+            <LinearLayout
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp">
+
+                <TextView
+                    android:text="NHẬP MÃ XÁC THỰC OTP"
+                    android:textSize="12sp"
+                    android:textColor="#FF64748B"
+                    android:textStyle="bold"
+                    android:fontFamily="Inter"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp" />
+
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_search_bar"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp">
+
+                    <EditText
+                        android:id="@+id/et_otp"
+                        android:hint="624598"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="#FF0F172A"
+                        android:textColorHint="#FF94A3B8"
+                        android:gravity="center"
+                        android:background="@null"
+                        android:inputType="number"
+                        android:maxLength="6"
+                        android:fontFamily="Inter"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- SUBMIT BUTTON -->
+            <LinearLayout
+                android:id="@+id/btn_verify_otp"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_card_primary"
+                android:gravity="center"
+                android:elevation="2dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginBottom="20dp">
+
+                <TextView
+                    android:text="Xác minh"
+                    android:textSize="16sp"
+                    android:textColor="#FFFFFFFF"
+                    android:textStyle="bold"
+                    android:fontFamily="Inter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <!-- RESEND OTP -->
+            <TextView
+                android:id="@+id/tv_resend_otp"
+                android:text="Không nhận được mã OTP? Gửi lại mã"
+                android:textSize="14sp"
+                android:textColor="#FF4F46E5"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:fontFamily="Inter"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp" />
+
+            <!-- LOGIN LINK -->
+            <TextView
+                android:id="@+id/tv_back_login"
+                android:text="Quay lại Đăng nhập"
+                android:textSize="14sp"
+                android:textColor="#FF64748B"
+                android:gravity="center"
+                android:fontFamily="Inter"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+        </LinearLayout>
+    </ScrollView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
