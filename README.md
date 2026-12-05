@@ -14,8 +14,9 @@
 Source_Code/
 ├── Front-end/    # Ứng dụng Android; mở bằng Android Studio
 ├── Back-end/     # FastAPI, models, migrations, scripts và tests
-├── Deployment/   # Cấu hình triển khai
 └── README.md
+Others/
+└── Deployment/   # Cấu hình triển khai
 ```
 
 Bản mã được sắp xếp để nộp nằm trong [`Source_Code`](Source_Code/). Mở `Source_Code/Front-end` bằng Android Studio.

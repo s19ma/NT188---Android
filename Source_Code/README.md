@@ -2,6 +2,6 @@
 
 - [Front-end](Front-end/): Android application.
 - [Back-end](Back-end/): FastAPI application, migrations and tests.
-- [Deployment](Deployment/): deployment configuration.
+- [Deployment](../Others/Deployment/): deployment configuration.
 
 See the [project README](../README.md) for setup and reproducibility instructions.
