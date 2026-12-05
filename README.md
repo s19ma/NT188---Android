@@ -11,13 +11,19 @@
 ## Cấu trúc mã nguồn
 
 ```text
+Document/          # Slide thuyết trình
 Source_Code/
-├── Front-end/    # Ứng dụng Android; mở bằng Android Studio
-├── Back-end/     # FastAPI, models, migrations, scripts và tests
-└── README.md
-Others/
-└── Deployment/   # Cấu hình triển khai
+├── Front-end/     # Android
+└── Back-end/      # FastAPI
+Video/
+├── Introduction/
+├── Front-end/
+├── Back-end/
+└── Reproducibility/
+Others/            # Cấu hình triển khai và thông tin liên quan
 ```
+
+Các thư mục Document và Video hiện mới có hướng dẫn, chưa có file PPT hoặc video demo.
 
 Bản mã được sắp xếp để nộp nằm trong [`Source_Code`](Source_Code/). Mở `Source_Code/Front-end` bằng Android Studio.
 
