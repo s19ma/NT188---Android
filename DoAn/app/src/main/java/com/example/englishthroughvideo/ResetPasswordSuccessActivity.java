@@ -2,25 +2,21 @@ package com.example.englishthroughvideo;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
+import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class ResetPasswordSuccessActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.layout_3_2_c_p_nh_t_m_t_kh_u_th_nh_c_ng);
-
-        // Click anywhere or on root view to navigate following Figma prototype flow
-        View rootView = findViewById(android.R.id.content);
-        if (rootView != null) {
-            rootView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(ResetPasswordSuccessActivity.this, LoginActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
+        setContentView(R.layout.layout_auth_success);
+        ((TextView) findViewById(R.id.auth_success_title)).setText("Đổi mật khẩu thành công!");
+        ((TextView) findViewById(R.id.auth_success_message)).setText("Hãy đăng nhập bằng mật khẩu mới để tiếp tục học.");
+        findViewById(R.id.auth_success_login).setOnClickListener(v -> {
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        });
     }
 }

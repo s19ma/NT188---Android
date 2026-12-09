@@ -18,6 +18,8 @@ public class FlashcardActivity extends AppCompatActivity {
     private TextView word, sub, hint, counter;
     private TextView hardInterval, goodInterval, easyInterval;
     private ProgressBar progress;
+    private View speakButton;
+    private android.widget.LinearLayout completedActions;
     private boolean front = true, loading, ratingInFlight, cardsLoaded, studyDeckMode;
     private int index, reviewed;
     private TextToSpeech tts;
@@ -25,24 +27,100 @@ public class FlashcardActivity extends AppCompatActivity {
     private FlashcardReviewModel model;
     private boolean checkingIdentity;
     private boolean restoreFromSystem;
+    private boolean quizVisible;
+    private android.widget.ScrollView quizPanel;
+    private final java.util.Map<View, Integer> cardVisibility = new java.util.HashMap<>();
     private final Runnable reviewChanged = this::onReviewChanged;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.layout_6_flashcard_n_t_p);
-        model = new ViewModelProvider(this).get(FlashcardReviewModel.class);
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(true);
+        View screen = ((android.view.ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
+        final int bottomPadding = screen.getPaddingBottom();
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(screen, (view, insets) -> {
+            int bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom;
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), bottomPadding + bottom);
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(screen);
         studyDeckMode = getIntent().hasExtra("practice_filter");
+        model = new ViewModelProvider(this).get(studyDeckMode ? "personal_practice" : "scheduled_review", FlashcardReviewModel.class);
         cards = model.cards;
         if (model.loaded) { cardsLoaded = true; reviewed = model.reviewed; index = model.cardIndex; front = model.front; }
         restoreFromSystem = !cardsLoaded && state != null && state.getBoolean("cards_loaded");
         card = findViewById(R.id.card_flashcard); word = findViewById(R.id.tv_flashcard_word);
         sub = findViewById(R.id.tv_flashcard_sub); hint = findViewById(R.id.tv_flashcard_hint);
         counter = findViewById(R.id.tv_flashcard_counter); progress = findViewById(R.id.progress_flashcard);
+        if (!studyDeckMode && progress != null && progress.getParent() instanceof android.widget.LinearLayout) {
+            android.widget.LinearLayout container = (android.widget.LinearLayout) progress.getParent();
+            android.widget.LinearLayout tabs = new android.widget.LinearLayout(this);
+            tabs.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            TextView cardsTab = new TextView(this);
+            cardsTab.setText("Flashcard"); cardsTab.setTextColor(0xFFFFFFFF);
+            cardsTab.setGravity(android.view.Gravity.CENTER); cardsTab.setTextSize(15);
+            cardsTab.setTypeface(null, android.graphics.Typeface.BOLD);
+            cardsTab.setBackgroundResource(R.drawable.bg_chip_selected);
+            cardsTab.setPadding(8, 20, 8, 20);
+            TextView quizTab = new TextView(this);
+            quizTab.setText("Trắc nghiệm"); quizTab.setTextColor(0xFF0F172A);
+            quizTab.setGravity(android.view.Gravity.CENTER); quizTab.setTextSize(15);
+            quizTab.setTypeface(null, android.graphics.Typeface.BOLD);
+            quizTab.setBackgroundResource(R.drawable.bg_card_white);
+            quizTab.setPadding(8, 20, 8, 20);
+            android.widget.LinearLayout.LayoutParams tabParams = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
+            tabs.addView(cardsTab, tabParams);
+            android.widget.LinearLayout.LayoutParams second = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
+            second.setMarginStart((int) (8 * getResources().getDisplayMetrics().density));
+            tabs.addView(quizTab, second);
+            container.addView(tabs, container.indexOfChild(progress));
+            TextView videoPractice = new TextView(this);
+            videoPractice.setText("Ôn từ vựng / ngữ pháp theo video  ›");
+            videoPractice.setTextColor(0xFF4338CA); videoPractice.setTextSize(14);
+            videoPractice.setTypeface(null, android.graphics.Typeface.BOLD);
+            videoPractice.setPadding(0, 12, 0, 16);
+            videoPractice.setOnClickListener(v -> startActivity(new Intent(this, VideoPracticeActivity.class)));
+            container.addView(videoPractice, container.indexOfChild(progress));
+            quizPanel = new android.widget.ScrollView(this);
+            quizPanel.setFillViewport(true);
+            quizPanel.setVisibility(View.GONE);
+            InlineVideoQuiz inlineQuiz = new InlineVideoQuiz(this, quizPanel);
+            container.addView(quizPanel, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+            Runnable showCards = () -> {
+                if (!quizVisible) return;
+                quizVisible = false;
+                quizPanel.setVisibility(View.GONE);
+                for (java.util.Map.Entry<View, Integer> entry : cardVisibility.entrySet()) entry.getKey().setVisibility(entry.getValue());
+                cardsTab.setBackgroundResource(R.drawable.bg_chip_selected); cardsTab.setTextColor(0xFFFFFFFF);
+                quizTab.setBackgroundResource(R.drawable.bg_card_white); quizTab.setTextColor(0xFF0F172A);
+                counter.setVisibility(View.VISIBLE);
+                updateUi();
+            };
+            Runnable showQuiz = () -> {
+                if (quizVisible) return;
+                quizVisible = true; cardVisibility.clear();
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    View child = container.getChildAt(i);
+                    if (child != tabs && child != quizPanel && i > container.indexOfChild(tabs)) {
+                        cardVisibility.put(child, child.getVisibility()); child.setVisibility(View.GONE);
+                    }
+                }
+                counter.setVisibility(View.INVISIBLE);
+                quizPanel.setVisibility(View.VISIBLE);
+                quizTab.setBackgroundResource(R.drawable.bg_chip_selected); quizTab.setTextColor(0xFFFFFFFF);
+                cardsTab.setBackgroundResource(R.drawable.bg_card_white); cardsTab.setTextColor(0xFF0F172A);
+                inlineQuiz.start();
+            };
+            cardsTab.setOnClickListener(v -> showCards.run());
+            quizTab.setOnClickListener(v -> showQuiz.run());
+        }
         btnDeleteCard = findViewById(R.id.btn_delete_card); btnAgain = findViewById(R.id.btn_again);
         btnHard = findViewById(R.id.btn_hard); btnGood = findViewById(R.id.btn_good); btnEasy = findViewById(R.id.btn_easy);
         hardInterval = findViewById(R.id.tv_hard_interval); goodInterval = findViewById(R.id.tv_good_interval); easyInterval = findViewById(R.id.tv_easy_interval);
         if (btnDeleteCard != null) btnDeleteCard.setVisibility(View.GONE);
         if (studyDeckMode) {
+            android.view.ViewGroup header = (android.view.ViewGroup) counter.getParent().getParent();
+            if (header.getChildAt(0) instanceof TextView) ((TextView) header.getChildAt(0)).setText("Luyện từ đã lưu");
             if (btnAgain != null) btnAgain.setVisibility(View.GONE);
             if (btnHard != null) btnHard.setVisibility(View.GONE);
             if (btnEasy != null) btnEasy.setVisibility(View.GONE);
@@ -52,8 +130,23 @@ public class FlashcardActivity extends AppCompatActivity {
         }
         tts = new TextToSpeech(this, result -> { if (result == TextToSpeech.SUCCESS) tts.setLanguage(Locale.US); });
         if (card != null) card.setOnClickListener(v -> { if (!cards.isEmpty()) { front = !front; model.front = front; if (!studyDeckMode) model.persist(); updateUi(); } });
-        View btnSpeak = findViewById(R.id.btn_speak);
-        if (btnSpeak != null) btnSpeak.setOnClickListener(v -> speakCurrentCard());
+        speakButton = findViewById(R.id.btn_speak);
+        if (speakButton != null) speakButton.setOnClickListener(v -> speakCurrentCard());
+        if (studyDeckMode && btnGood != null && btnGood.getParent() instanceof android.view.ViewGroup) {
+            android.view.ViewGroup parent = (android.view.ViewGroup) ((View) btnGood.getParent()).getParent();
+            completedActions = new android.widget.LinearLayout(this);
+            completedActions.setOrientation(android.widget.LinearLayout.VERTICAL);
+            TextView retry = new TextView(this); retry.setText("Luyện lại"); retry.setTextSize(16);
+            retry.setTextColor(0xFFFFFFFF); retry.setGravity(android.view.Gravity.CENTER);
+            retry.setBackgroundResource(R.drawable.bg_chip_selected); retry.setPadding(16, 28, 16, 28);
+            retry.setOnClickListener(v -> { loading = true; updateUi(); loadPracticeCards(); });
+            TextView back = new TextView(this); back.setText("Về sổ từ vựng"); back.setTextSize(16);
+            back.setGravity(android.view.Gravity.CENTER); back.setTextColor(0xFF4338CA);
+            back.setPadding(16, 26, 16, 26); back.setOnClickListener(v -> finish());
+            completedActions.addView(retry); completedActions.addView(back);
+            completedActions.setVisibility(View.GONE);
+            parent.addView(completedActions, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        }
         if (btnAgain != null) btnAgain.setOnClickListener(v -> submitRating("again"));
         if (btnHard != null) btnHard.setOnClickListener(v -> submitRating("hard"));
         if (btnGood != null) btnGood.setOnClickListener(v -> submitRating("good"));
@@ -114,7 +207,7 @@ public class FlashcardActivity extends AppCompatActivity {
 
     private void loadPracticeCards() {
         int filter = getIntent().getIntExtra("practice_filter", 1);
-        FlashcardRepository.loadPracticeCards(this, filter, new FlashcardRepository.Callback<List<FlashcardRepository.FlashcardItem>>() {
+        FlashcardRepository.loadPracticeCards(this, filter, getIntent().getStringExtra("practice_query"), new FlashcardRepository.Callback<List<FlashcardRepository.FlashcardItem>>() {
             @Override public void onSuccess(List<FlashcardRepository.FlashcardItem> values) {
                 cards.clear(); cards.addAll(values); index = reviewed = 0; front = true;
                 model.cardIndex = model.reviewed = 0; model.front = true;
@@ -177,7 +270,6 @@ public class FlashcardActivity extends AppCompatActivity {
 
     private void loadCards() {
         if (loading || ratingInFlight) return;
-        FlashcardRepository.takeStudyDeck();
         if (BackendApi.token == null) { startActivity(new Intent(this, LoginActivity.class)); finish(); return; }
         loading = true; updateUi();
         FlashcardRepository.loadDueQueue(this, FlashcardRepository.DEFAULT_QUEUE_LIMIT,
@@ -231,6 +323,12 @@ public class FlashcardActivity extends AppCompatActivity {
     private void speakCurrentCard() { if (!cards.isEmpty() && tts != null) tts.speak(cards.get(index).word, TextToSpeech.QUEUE_FLUSH, null, null); }
 
     private void updateUi() {
+        if (studyDeckMode && completedActions != null) {
+            boolean done = !loading && cardsLoaded && cards.isEmpty();
+            completedActions.setVisibility(done ? View.VISIBLE : View.GONE);
+            if (speakButton != null) speakButton.setVisibility(done ? View.GONE : View.VISIBLE);
+            if (btnGood != null) btnGood.setVisibility(done ? View.GONE : View.VISIBLE);
+        }
         setRatingButtonsEnabled(!loading && !ratingInFlight && !cards.isEmpty());
         if (loading || cards.isEmpty()) {
             for (TextView interval : new TextView[]{hardInterval, goodInterval, easyInterval})
@@ -256,7 +354,7 @@ public class FlashcardActivity extends AppCompatActivity {
         setIntervalPreview(easyInterval, current, "easy");
         if (progress != null) progress.setProgress(reviewed * 100 / (reviewed + cards.size()));
         if (front) setText(current.word, current.phonetic, studyDeckMode ? "Chạm để xem nghĩa · Không đổi lịch ôn" : "Chạm vào thẻ để xem nghĩa", null);
-        else setText(current.meaning, "", "Chạm vào thẻ để xem từ tiếng Anh", null);
+        else setText(current.meaning, "", studyDeckMode ? "Chạm để xem từ · Không đổi lịch ôn" : "Chạm vào thẻ để xem từ tiếng Anh", null);
     }
 
     private void setText(String main, String secondary, String instruction, String count) {

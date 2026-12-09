@@ -78,6 +78,7 @@
             <!-- FRAME: Box -->
             <LinearLayout
                 android:orientation="vertical"
+                android:visibility="gone"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
                 android:background="@drawable/bg_rounded_box"
@@ -125,7 +126,7 @@
 
             <!-- TEXT: NGHĨA TRONG NGỮ CẢNH -->
             <TextView
-                android:text="NGHĨA TRONG NGỮ CẢNH"
+                android:text="NGHĨA TỪ ĐIỂN"
                 android:textSize="11sp"
                 android:textColor="#FF4F46E5"
                 android:gravity="start"
@@ -162,7 +163,7 @@
 
             <!-- TEXT: CÂU GỐC · 0:58 -->
             <TextView
-                android:text="CÂU GỐC · 0:58"
+                android:text="CÂU GỐC"
                 android:textSize="11sp"
                 android:textColor="#FF64748B"
                 android:gravity="start"

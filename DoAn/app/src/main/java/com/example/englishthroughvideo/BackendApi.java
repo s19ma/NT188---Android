@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 
 final class BackendApi {
     private static final ExecutorService NETWORK = Executors.newFixedThreadPool(3);
-    static String token;
+    static volatile String token;
 
     interface Request<T> { T run() throws Exception; }
     interface Success<T> { void accept(T result); }
@@ -38,14 +38,21 @@ final class BackendApi {
                 String message = error instanceof ApiException ? error.getMessage()
                         : "Không thể kết nối hoặc đọc dữ liệu từ máy chủ.";
                 activity.runOnUiThread(() -> {
-                    if (error instanceof ApiException && ((ApiException) error).status == 401) {
-                        token = null;
-                        SessionManager.clear(activity);
+                    if (error instanceof ApiException) {
+                        ApiException apiError = (ApiException) error;
+                        if (shouldClearSession(apiError.status, apiError.rejectedToken, token)) {
+                            token = null;
+                            SessionManager.clear(activity);
+                        }
                     }
                     if (!activity.isFinishing() && !activity.isDestroyed()) failure.accept(message);
                 });
             }
         });
+    }
+
+    static boolean shouldClearSession(int status, String rejectedToken, String currentToken) {
+        return status == 401 && rejectedToken != null && rejectedToken.equals(currentToken);
     }
 
     static Object send(String path, String method, String type, String body, String bearer)
@@ -87,9 +94,9 @@ final class BackendApi {
                     } catch (Exception ignored) { }
                 }
                 if (status == 401) message = "Sai email, mật khẩu hoặc phiên đăng nhập đã hết hạn.";
-                if (status == 409 && !path.startsWith("/users/me/flashcards/")) message = "Email này đã được đăng ký.";
+                if (status == 409 && "/users/register".equals(path)) message = "Email này đã được đăng ký.";
                 if (status == 422) message = "Dữ liệu nhập chưa hợp lệ.";
-                throw new ApiException(status, message);
+                throw new ApiException(status, message, bearer);
             }
             try (InputStream input = connection.getInputStream()) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -104,28 +111,29 @@ final class BackendApi {
         }
     }
 
-    /** Read the authenticated server clock; never use the device clock to decide due status. */
-    static long flashcardServerTime(String bearer) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(BuildConfig.API_BASE_URL + "/api/v1/users/me/flashcards/overview").openConnection();
+    /** Streams one multipart file to the protected admin upload APIs. */
+    static byte[] getAvatar(String bearer) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(
+                BuildConfig.API_BASE_URL + "/api/v1/users/me/avatar?t=" + System.currentTimeMillis()).openConnection();
         try {
             connection.setConnectTimeout(12000); connection.setReadTimeout(15000);
+            connection.setUseCaches(false);
             connection.setRequestProperty("Authorization", "Bearer " + bearer);
             int status = connection.getResponseCode();
-            if (status != 200) throw new ApiException(status, "Không thể đồng bộ phiên ôn tập.");
-            long date = connection.getHeaderFieldDate("Date", -1);
-            if (date < 0) throw new IOException("Server clock unavailable");
-            try (InputStream in = connection.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[2048]; int n;
-                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
-                JSONObject overview = new JSONObject(out.toString("UTF-8"));
-                if (!overview.optBoolean("idempotent_review_supported", false))
-                    throw new ApiException(0, "Máy chủ chưa hỗ trợ khôi phục phiên an toàn.");
+            if (status == 404) return null;
+            if (status != 200) throw new ApiException(status, "Không thể tải ảnh đại diện.", bearer);
+            try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192]; int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                    if (output.size() > 2 * 1024 * 1024) throw new IOException("Avatar too large");
+                }
+                return output.toByteArray();
             }
-            return date;
         } finally { connection.disconnect(); }
     }
 
-    /** Streams one multipart file to the protected admin upload APIs. */
+    /** Streams one multipart file to a protected upload API. */
     static Object sendMultipart(String path, String fieldName, String filename, String mimeType,
                                 InputStream input, String bearer) throws Exception {
         String boundary = "----EnglishVideo" + System.nanoTime();
@@ -145,7 +153,7 @@ final class BackendApi {
                 output.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) throw new ApiException(status, "Máy chủ trả về lỗi HTTP " + status + ".");
+            if (status < 200 || status >= 300) throw new ApiException(status, "Máy chủ trả về lỗi HTTP " + status + ".", bearer);
             try (InputStream response = connection.getInputStream()) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream(); byte[] buffer = new byte[4096]; int count;
                 while ((count = response.read(buffer)) != -1) output.write(buffer, 0, count);
@@ -156,10 +164,16 @@ final class BackendApi {
 
     static final class ApiException extends IOException {
         final int status;
+        final String rejectedToken;
 
         ApiException(int status, String message) {
+            this(status, message, null);
+        }
+
+        ApiException(int status, String message, String rejectedToken) {
             super(message);
             this.status = status;
+            this.rejectedToken = rejectedToken;
         }
     }
 }

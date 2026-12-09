@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quiz_result_title">Kết quả quiz</string>
+    <string name="quiz_result_percentage">%1$d%%</string>
+    <string name="quiz_result_score">%1$d / %2$d câu đúng</string>
+    <string name="quiz_result_unavailable_short">—</string>
+    <string name="quiz_result_unavailable">Chưa có kết quả quiz.</string>
+    <string name="quiz_result_go_home">Trở về trang chủ</string>
+</resources>

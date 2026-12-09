@@ -3,13 +3,14 @@ import json
 from datetime import datetime, timedelta, timezone
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import event, func, select
 from app.core.config import settings
 from app.models.email_outbox import EmailOutbox
 from app.models.email_verification_otp import EmailVerificationOtp
 from app.models.password_reset_otp import PasswordResetOtp
 from app.models.user import User
 from app.services import email_sender
+from app.services.email_wakeup import wake_email_worker
 
 
 def _cipher():
@@ -25,6 +26,9 @@ def enqueue(db, email, code, purpose, minutes, otp_hash, now):
     job = EmailOutbox(ciphertext=_cipher().encrypt(payload), otp_hash=otp_hash,
                       expires_at=now + timedelta(minutes=minutes))
     db.add(job)
+    # Send only after the transaction commits: a worker must not race an
+    # uncommitted row. One listener per enqueue, removed on commit.
+    event.listen(db, "after_commit", lambda session: wake_email_worker(), once=True)
 
 
 def require_no_inflight_delivery(db, otp_hash):
@@ -47,7 +51,7 @@ def mark_abandoned(db, now, after_seconds=60):
 
 
 def process_one(db, now=None, job_id=None):
-    now = now or datetime.now(timezone.utc)
+    now = now or db.scalar(select(func.now()))
     query = select(EmailOutbox).where(EmailOutbox.status == "pending", EmailOutbox.available_at <= now)
     if job_id is not None:
         query = query.where(EmailOutbox.id == job_id)

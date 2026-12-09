@@ -7,67 +7,87 @@
     android:layout_height="match_parent"
     android:background="#FFF8FAFC">
 
-    <!-- Frame: 3.2 Cập nhật mật khẩu thành công (390x844) -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
-    <!-- TEXT: ‹ Quay lại -->
-    <TextView
-        android:text="‹ Quay lại"
-        android:textSize="20sp"
-        android:textColor="#FF4F46E5"
-        android:gravity="start"
-        android:textStyle="bold"
-        android:fontFamily="Inter"
-        android:layout_width="90dp"
-        android:layout_height="24dp" />
-
-    <!-- FRAME: Box -->
-    <LinearLayout
-        android:orientation="vertical"
-        android:layout_width="390dp"
-        android:layout_height="806dp"
-        android:paddingLeft="20dp"
-        android:paddingTop="52dp"
-        android:paddingRight="20dp"
-        android:paddingBottom="20dp">
-
-        <!-- TEXT: Cập nhật mật khẩu thành công -->
-        <TextView
-            android:text="Cập nhật mật khẩu thành công"
-            android:textSize="36sp"
-            android:textColor="#FF0088FF"
-            android:gravity="center_horizontal"
-            android:textStyle="bold"
-            android:fontFamily="Inter"
-        android:layout_width="350dp"
-        android:layout_height="88dp" />
-
-        <!-- RECTANGLE: ung-dung-di-dong-tai-khoan-dang-ky-thanh-cong-dang-nhap-thanh-cong-qua-dien-thoai-thong-minh_1027249-251 1 -->
-        <LinearLayout
-        android:layout_width="266dp"
-        android:layout_height="266dp" />
-
-        <!-- FRAME: Box -->
         <LinearLayout
             android:orientation="vertical"
-        android:layout_width="350dp"
-        android:layout_height="46dp"
-            android:background="@drawable/bg_rounded_box"
-            android:paddingLeft="0dp"
-            android:paddingTop="14dp"
-            android:paddingRight="0dp"
-            android:paddingBottom="14dp">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="36dp"
+            android:paddingBottom="32dp"
+            android:gravity="center_horizontal">
 
-            <!-- TEXT: Quay lại trang đăng nhập -->
+            <!-- LOGO ICON -->
+            <ImageView
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:src="@mipmap/ic_launcher"
+                android:elevation="4dp"
+                android:layout_marginTop="40dp"
+                android:layout_marginBottom="24dp"
+                android:contentDescription="app_logo" />
+
+            <!-- SUCCESS BADGE ICON -->
             <TextView
-                android:text="Quay lại  trang đăng nhập"
-                android:textSize="15sp"
-                android:textColor="#FFFFFFFF"
-                android:gravity="start"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎉"
+                android:textSize="48sp"
+                android:layout_marginBottom="16dp" />
+
+            <!-- TITLE -->
+            <TextView
+                android:text="Thành công!"
+                android:textSize="26sp"
+                android:textColor="#FF0F172A"
+                android:gravity="center"
                 android:textStyle="bold"
                 android:fontFamily="Inter"
-        android:layout_width="185dp"
-        android:layout_height="18dp" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" />
+
+            <!-- SUBTITLE -->
+            <TextView
+                android:text="Thao tác của bạn đã được thực hiện thành công. Hãy bắt đầu trải nghiệm ứng dụng ngay hôm nay!"
+                android:textSize="14sp"
+                android:textColor="#FF64748B"
+                android:gravity="center"
+                android:fontFamily="Inter"
+                android:lineSpacingExtra="4dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="40dp" />
+
+            <!-- CONTINUE BUTTON -->
+            <LinearLayout
+                android:id="@+id/btn_continue_success"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_card_primary"
+                android:gravity="center"
+                android:elevation="2dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginBottom="20dp">
+
+                <TextView
+                    android:text="Bắt đầu học ngay"
+                    android:textSize="16sp"
+                    android:textColor="#FFFFFFFF"
+                    android:textStyle="bold"
+                    android:fontFamily="Inter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
         </LinearLayout>
-    </LinearLayout>
+    </ScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

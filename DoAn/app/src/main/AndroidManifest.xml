@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
     <!-- Đọc video từ thư viện thiết bị (Android 13+) -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <!-- Đọc bộ nhớ ngoài (Android < 13) -->
@@ -84,6 +89,10 @@
             android:theme="@style/Theme.EnglishThroughVideo" />
         <activity
             android:name=".FlashcardActivity"
+            android:exported="false"
+            android:theme="@style/Theme.EnglishThroughVideo" />
+        <activity
+            android:name=".VideoPracticeActivity"
             android:exported="false"
             android:theme="@style/Theme.EnglishThroughVideo" />
         <activity

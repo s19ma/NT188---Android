@@ -87,7 +87,22 @@ def _append_attribution(description: str | None, metadata: dict) -> str:
     return f"{description.strip()}\n\n{attribution}" if isinstance(description, str) and description.strip() else attribution
 
 
-def import_folder(folder: Path, *, dry_run: bool = False) -> str:
+def _folder_import_id(folder: Path) -> uuid.UUID:
+    """Keep the same ID across retries, including failures after DB commit."""
+    marker = folder / ".import-id"
+    try:
+        with marker.open("x", encoding="ascii") as handle:
+            handle.write(str(uuid.uuid4()))
+    except FileExistsError:
+        pass
+    try:
+        return uuid.UUID(marker.read_text(encoding="ascii").strip())
+    except (UnicodeError, ValueError) as error:
+        raise ValueError("Invalid .import-id; inspect the folder before retrying") from error
+
+
+def import_folder(folder: Path, *, dry_run: bool = False, draft: bool = False,
+                  video_id: uuid.UUID | None = None) -> str:
     metadata = _metadata(folder)
     video_path, video_mime = _single_file(folder, "video", VIDEO_EXTENSIONS)
     subtitle_path = folder / "subtitle.srt"
@@ -102,7 +117,14 @@ def import_folder(folder: Path, *, dry_run: bool = False) -> str:
     if dry_run:
         return f"validated {folder.name}: {duration}s, {len(segments)} subtitle segments"
 
-    video_id = uuid.uuid4()
+    if video_id is not None:
+        check_db = SessionLocal()
+        try:
+            if check_db.get(Video, video_id) is not None:
+                return f"already imported {video_id} ({folder.name})"
+        finally:
+            check_db.close()
+    video_id = video_id or uuid.uuid4()
     video_blob = f"videos/{video_id}/{uuid.uuid4().hex}{video_path.suffix.lower()}"
     subtitle_blob = f"subtitles/{video_id}/en/{uuid.uuid4().hex}.srt"
     temporary_thumbnail: Path | None = None
@@ -115,10 +137,17 @@ def import_folder(folder: Path, *, dry_run: bool = False) -> str:
         temporary_thumbnail = Path(temporary_name)
         thumbnail_path = temporary_thumbnail
         thumbnail_mime = "image/jpeg"
-        _create_thumbnail(video_path, thumbnail_path)
+        try:
+            _create_thumbnail(video_path, thumbnail_path)
+            if not thumbnail_path.is_file() or thumbnail_path.stat().st_size == 0:
+                raise ValueError("Thumbnail generation produced an empty image")
+        except Exception:
+            temporary_thumbnail.unlink(missing_ok=True)
+            raise
     thumbnail_blob = f"thumbnails/{video_id}/{uuid.uuid4().hex}{thumbnail_path.suffix.lower()}"
     uploaded: list[tuple[str, str]] = []
     db = SessionLocal()
+    commit_started = False
     try:
         with video_path.open("rb") as handle:
             azure_storage.upload_stream(video_blob, handle, "video", video_mime)
@@ -132,7 +161,7 @@ def import_folder(folder: Path, *, dry_run: bool = False) -> str:
         video = Video(
             id=video_id, title=metadata["title"].strip(), description=_append_attribution(metadata.get("description"), metadata),
             category=metadata.get("category"), cefr_level=metadata.get("cefr_level"), duration_seconds=duration,
-            blob_name=video_blob, thumbnail_blob_name=thumbnail_blob, status="published",
+            blob_name=video_blob, thumbnail_blob_name=thumbnail_blob, status="draft" if draft else "published",
         )
         db.add(video)
         transcript = Transcript(video_id=video_id, language_code="en", format="srt", blob_name=subtitle_blob, is_default=True)
@@ -142,17 +171,21 @@ def import_folder(folder: Path, *, dry_run: bool = False) -> str:
             db.add(TranscriptSegment(transcript_id=transcript.id, **segment))
         summary = metadata.get("summary") or {}
         key_points = summary.get("key_points") or []
-        if key_points:
+        if key_points or summary.get("summary_text"):
             db.add(VideoSummary(video_id=video_id, summary_text=summary.get("summary_text"), key_points=key_points, source="manual"))
+        commit_started = True
         db.commit()
-        return f"published {video.id} ({folder.name})"
+        return f"{'draft' if draft else 'published'} {video.id} ({folder.name})"
     except Exception:
         db.rollback()
-        for blob_name, resource_type in reversed(uploaded):
-            try:
-                azure_storage.delete_blob(blob_name, resource_type)  # type: ignore[arg-type]
-            except Exception:
-                logger.exception("Could not clean up failed import blob: %s", blob_name)
+        if not commit_started:
+            for blob_name, resource_type in reversed(uploaded):
+                try:
+                    azure_storage.delete_blob(blob_name, resource_type)  # type: ignore[arg-type]
+                except Exception:
+                    logger.exception("Could not clean up failed import blob: %s", blob_name)
+        else:
+            logger.warning("Commit outcome is unknown; retaining blobs for safe retry: %s", video_id)
         raise
     finally:
         db.close()
@@ -164,6 +197,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Import licensed video lessons from the VM inbox")
     parser.add_argument("--limit", type=int, default=settings.video_import_daily_limit)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--draft", action="store_true", help="keep imported videos as drafts for review")
     args = parser.parse_args()
     limit = min(max(args.limit, 1), settings.video_import_daily_limit)
     inbox = Path(settings.video_import_inbox)
@@ -180,7 +214,8 @@ def main() -> int:
             destination = archive / folder.name
             if not args.dry_run and destination.exists():
                 raise RuntimeError(f"Archive destination already exists: {destination}")
-            print(import_folder(folder, dry_run=args.dry_run))
+            video_id = None if args.dry_run else _folder_import_id(folder)
+            print(import_folder(folder, dry_run=args.dry_run, draft=args.draft, video_id=video_id))
             if not args.dry_run:
                 shutil.move(str(folder), str(destination))
         except Exception as error:

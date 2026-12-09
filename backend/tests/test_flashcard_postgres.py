@@ -188,6 +188,31 @@ def test_daily_goal_concurrent_first_reviews_keep_single_snapshot(scenario):
         assert db.scalar(select(func.count()).select_from(LearningDay).where(LearningDay.user_id == uid)) == 0
 
 
+def test_again_streak_requires_success_after_ten_minutes(scenario):
+    uid, make = scenario
+    cid = make(1, datetime.now(timezone.utc) - timedelta(minutes=1))[0]
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = datetime.now(timezone.utc) - timedelta(minutes=1)
+            return value if tz is not None else value.replace(tzinfo=None)
+    with patch('app.api.v1.endpoints.vocabulary.datetime', Clock), SessionLocal() as db:
+        user = db.get(User, uid)
+        again = review_flashcard(cid, ReviewVocabularyRequest(rating='again', request_id=uuid4()), db, user)
+        next_review = datetime.fromisoformat(again['next_review_at'].replace('Z', '+00:00'))
+        last_review = datetime.fromisoformat(again['last_reviewed_at'].replace('Z', '+00:00'))
+        assert next_review - last_review == timedelta(minutes=10)
+        assert db.scalar(select(func.count()).select_from(LearningDay).where(LearningDay.user_id == uid)) == 0
+        with pytest.raises(HTTPException) as error:
+            review_flashcard(cid, ReviewVocabularyRequest(rating='good', request_id=uuid4()), db, user)
+        assert error.value.status_code == 409
+        db.rollback()
+        db.execute(update(UserVocabulary).where(UserVocabulary.id == cid).values(next_review_at=func.now() - timedelta(seconds=1)))
+        db.commit()
+        review_flashcard(cid, ReviewVocabularyRequest(rating='good', request_id=uuid4()), db, user)
+        assert db.scalar(select(func.count()).select_from(LearningDay).where(LearningDay.user_id == uid)) == 1
+
+
 def test_boundary_time_and_get_does_not_change_schedule(scenario):
     uid,make=scenario; cards=make(2,datetime.now(timezone.utc)-timedelta(days=1))
     with SessionLocal() as db:

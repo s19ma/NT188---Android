@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import DateTime, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,7 @@ class Vocabulary(Base):
             "language_code", "lemma",
             name="vocabulary_language_code_lemma_key",
         ),
+        CheckConstraint("cefr_level IS NULL OR cefr_level IN ('A1','A2','B1','B2','C1','C2')", name='vocabulary_cefr_level_check'),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -32,6 +33,7 @@ class Vocabulary(Base):
     language_code: Mapped[str] = mapped_column(
         String(10), nullable=False, server_default="en"
     )
+    cefr_level: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
     phonetic: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     part_of_speech: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     definition: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

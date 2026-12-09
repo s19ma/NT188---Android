@@ -42,12 +42,16 @@
                 android:paddingHorizontal="16dp"
                 android:layout_marginBottom="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🔍  Tìm kiếm từ vựng..."
+                <EditText
+                    android:id="@+id/et_vocabulary_search"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:singleLine="true"
+                    android:background="@null"
+                    android:hint="🔍  Tìm kiếm từ vựng..."
                     android:textSize="14sp"
-                    android:textColor="#FF94A3B8"
+                    android:textColor="#FF0F172A"
+                    android:textColorHint="#FF94A3B8"
                     android:fontFamily="Inter" />
             </LinearLayout>
 
@@ -116,7 +120,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🎴 Ôn tập tất cả từ vựng bằng Flashcard"
+                    android:text="🎴 Luyện từ đã lưu bằng flashcard"
                     android:textSize="15sp"
                     android:textColor="#FFFFFFFF"
                     android:textStyle="bold"

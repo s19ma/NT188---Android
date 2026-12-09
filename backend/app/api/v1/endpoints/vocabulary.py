@@ -9,7 +9,7 @@ from typing import List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -20,6 +20,7 @@ from app.models.transcript_segment import TranscriptSegment
 from app.models.user import User
 from app.models.user_vocabulary import UserVocabulary
 from app.models.daily_flashcard_goal import DailyFlashcardGoal
+from app.models.review_event import ReviewEvent
 from app.models.video import Video
 from app.models.vocabulary import Vocabulary
 from app.schemas.vocabulary import (
@@ -238,29 +239,6 @@ def save_vocabulary_for_user(
     """
 
     # --------------------------------------------------
-    # 0. Kiểm tra database backend đang kết nối
-    # --------------------------------------------------
-    try:
-        db_info = db.execute(
-            text("""
-                SELECT
-                    current_database() AS database_name,
-                    current_schema() AS schema_name,
-                    current_user AS database_user,
-                    inet_server_addr() AS server_address
-            """)
-        ).mappings().one()
-
-        logger.info(
-            "BACKEND DATABASE INFO: %s",
-            dict(db_info)
-        )
-
-    except Exception:
-        logger.exception("Cannot retrieve backend database information")
-        raise
-
-    # --------------------------------------------------
     # 1. Kiểm tra vocabulary có tồn tại không
     # --------------------------------------------------
     vocab = db.get(Vocabulary, vocabulary_id)
@@ -364,7 +342,7 @@ def save_vocabulary_for_user(
     # --------------------------------------------------
     # 4. Tạo bản ghi UserVocabulary
     # --------------------------------------------------
-    now = datetime.now(timezone.utc)
+    now = db.scalar(select(func.now()))
 
     user_vocab = UserVocabulary(
         user_id=current_user.id,
@@ -664,7 +642,7 @@ def review_flashcard(
     ).with_for_update())
     if user_vocab is None:
         raise HTTPException(status_code=404, detail="Saved vocabulary entry not found")
-    now = datetime.now(timezone.utc)
+    now = db.scalar(select(func.now()))
     today = now.astimezone(VIETNAM).date()
     goals = db.scalars(select(DailyFlashcardGoal).where(
         DailyFlashcardGoal.user_id == current_user.id, DailyFlashcardGoal.activity_date == today)).all()
@@ -682,6 +660,7 @@ def review_flashcard(
     if not was_due:
         raise HTTPException(status_code=409, detail="Flashcard is not due for review")
     apply_rating(user_vocab, body.rating, now)
+    db.add(ReviewEvent(user_id=current_user.id, rating=body.rating, reviewed_at=now))
     if body.rating != 'again':
         goal.completed = True
     if goals and all(g.completed for g in goals):

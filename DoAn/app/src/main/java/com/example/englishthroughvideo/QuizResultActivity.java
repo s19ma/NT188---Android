@@ -2,29 +2,30 @@ package com.example.englishthroughvideo;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.Toast;
+import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class QuizResultActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.layout_19_k_t_qu_quiz);
+        setContentView(R.layout.quiz_result_actual);
         int score = getIntent().getIntExtra("SCORE", -1);
         int total = getIntent().getIntExtra("TOTAL", -1);
-        if (score >= 0 && total > 0) {
-            Toast.makeText(this, "Kết quả: " + score + "/" + total, Toast.LENGTH_LONG).show();
+        TextView percentage = findViewById(R.id.quiz_result_percentage);
+        TextView details = findViewById(R.id.quiz_result_details);
+        if (total > 0 && score >= 0 && score <= total) {
+            percentage.setText(getString(R.string.quiz_result_percentage, Math.round(100f * score / total)));
+            details.setText(getString(R.string.quiz_result_score, score, total));
+        } else {
+            percentage.setText(R.string.quiz_result_unavailable_short);
+            details.setText(R.string.quiz_result_unavailable);
         }
-
-        View rootView = findViewById(android.R.id.content);
-        if (rootView != null) {
-            rootView.setOnClickListener(v -> {
-                Toast.makeText(QuizResultActivity.this, "Trở về trang chủ", Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(QuizResultActivity.this, HomeActivity.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                startActivity(intent);
-            });
-        }
+        findViewById(R.id.quiz_result_home).setOnClickListener(v -> {
+            Intent intent = new Intent(this, HomeActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        });
     }
 }

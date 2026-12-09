@@ -67,6 +67,8 @@ public class AdminVideoManagementActivity extends AppCompatActivity {
         Button upload=button("Tải các file đã chọn"); upload.setOnClickListener(v->uploadAssets()); assetsColumn.addView(upload);
         if (!landscape) { assetsColumn.addView(summary); assetsColumn.addView(points); assetsColumn.addView(saveSummary); }
         Button publish=button("Xuất bản video"); publish.setOnClickListener(v->publish()); assetsColumn.addView(publish);
+        Button delete=button("Xóa video"); delete.setTextColor(0xFFB00020);
+        delete.setOnClickListener(v->deleteVideo()); assetsColumn.addView(delete);
         setContentView(scroll);
     }
     private TextView text(String value,int size){ TextView v=new TextView(this); v.setText(value); v.setTextSize(size); v.setPadding(0,8,0,8); return v; }
@@ -90,5 +92,17 @@ public class AdminVideoManagementActivity extends AppCompatActivity {
     private void upload(Uri uri,String path) throws Exception { String name=uri.getLastPathSegment(); String mime=getContentResolver().getType(uri); if(mime==null)mime="application/octet-stream"; InputStream input=getContentResolver().openInputStream(uri); if(input==null)throw new IllegalStateException("Không thể đọc file."); BackendApi.sendMultipart(path,"file",name==null?"upload":name,mime,input,BackendApi.token); }
     private void saveSummary(){ if(videoId==null){status.setText("Hãy tạo hoặc chọn video trước.");return;} String[] lines=points.getText().toString().split("\\n"); JSONArray keys=new JSONArray(); for(String line:lines)if(!line.trim().isEmpty())keys.put(line.trim()); if(keys.length()==0){status.setText("Nhập ít nhất một ý chính.");return;} BackendApi.run(this,()->(JSONObject)BackendApi.send("/admin/videos/"+videoId+"/summary","PUT","application/json",new JSONObject().put("summary_text",summary.getText().toString().trim()).put("key_points",keys).put("source","manual").toString(),BackendApi.token),r->status.setText("Đã lưu tóm tắt."),e->status.setText(e)); }
     private void publish(){ if(videoId==null){status.setText("Hãy tạo hoặc chọn video trước.");return;} BackendApi.run(this,()->(JSONObject)BackendApi.send("/admin/videos/"+videoId+"/publish","POST",null,null,BackendApi.token),r->{status.setText("Đã xuất bản. Android sẽ nhận video khi tải lại thư viện.");loadIntoForm(r);},e->status.setText(e)); }
+    private void deleteVideo(){
+        if(videoId==null){status.setText("Hãy tạo hoặc chọn video trước.");return;}
+        new AlertDialog.Builder(this)
+            .setTitle("Xóa video")
+            .setMessage("Video, phụ đề, tóm tắt và tiến độ liên quan sẽ bị xóa khỏi hệ thống.")
+            .setNegativeButton("Hủy",null)
+            .setPositiveButton("Xóa",(dialog,which)->BackendApi.run(this,
+                ()->{BackendApi.send("/admin/videos/"+videoId,"DELETE",null,null,BackendApi.token);return true;},
+                r->{videoId=null;title.setText("");description.setText("");category.setText("");level.setText("");duration.setText("");summary.setText("");points.setText("");status.setText("Đã xóa video.");loadVideos();},
+                error->status.setText(error)))
+            .show();
+    }
     @Override protected void onActivityResult(int code,int result,@Nullable Intent data){ super.onActivityResult(code,result,data); if(result!=RESULT_OK||data==null||data.getData()==null)return; Uri uri=data.getData(); if(code==PICK_VIDEO)videoUri=uri; else if(code==PICK_THUMB)thumbUri=uri; else if(code==PICK_SRT)subtitleUri=uri; selected.setText("Đã chọn: "+uri.getLastPathSegment()); }
 }
