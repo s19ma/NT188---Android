@@ -47,8 +47,8 @@ jobs:
         run: |
           python -c "from pathlib import Path; p=Path('requirements.txt'); b=p.read_bytes(); Path('/tmp/engvideo-requirements.txt').write_text(b.decode('utf-16' if b.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig'), encoding='utf-8')"
           python -m pip install -r /tmp/engvideo-requirements.txt pytest pytest-cov httpx ruff
-      - name: Check Python names
-        run: ruff check app --select F821,F822,F823
+      - name: Check Python names, imports, and local variables
+        run: ruff check app scripts migrations --select F401,F821,F822,F823,F841
       - name: Prepare PostgreSQL fixtures
         run: |
           python -c "import psycopg; conn = psycopg.connect('postgresql://test_user:test@127.0.0.1:5433/postgres', autocommit=True); conn.execute('CREATE DATABASE english_video_fresh_test'); conn.close()"
