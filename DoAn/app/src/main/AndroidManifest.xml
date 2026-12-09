@@ -75,10 +75,7 @@
             android:name=".SearchActivity"
             android:exported="false"
             android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".NotificationActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
+
         <activity
             android:name=".ProfileActivity"
             android:exported="false"
@@ -152,14 +149,8 @@
             android:name=".VideoVocabActivity"
             android:exported="false"
             android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".VideoDetailActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".EditTranscriptActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
+
+
 </application>
 
 </manifest>
