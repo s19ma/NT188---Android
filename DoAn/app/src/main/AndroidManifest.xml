@@ -97,18 +97,7 @@
             android:exported="false"
             android:theme="@style/Theme.EnglishThroughVideo" />
 
-        <activity
-            android:name=".AdminActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".AdminVideoManagementActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".AdminReportActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
+
         <activity
             android:name=".DictionaryPopupActivity"
             android:exported="false"
