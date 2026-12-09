@@ -1,5 +1,5 @@
-backend/scratch/
-backend/.env/
+Source_Code/Back-end/scratch/
+Source_Code/Back-end/.env/
 .env
 .env.*
 !.env.example

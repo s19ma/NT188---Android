@@ -25,7 +25,7 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 12
     defaults:
       run:
-        working-directory: backend
+        working-directory: Source_Code/Back-end
     env:
       DATABASE_URL: postgresql+psycopg://test_user:test@127.0.0.1:5433/english_video_flashcard_test
       DIRECT_DATABASE_URL: postgresql+psycopg://test_user:test@127.0.0.1:5433/english_video_flashcard_test
@@ -41,12 +41,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      # The repository currently stores requirements.txt as UTF-16. pip
-      # expects UTF-8 on Linux, so convert only a temporary runner copy.
       - name: Install dependencies
-        run: |
-          python -c "from pathlib import Path; p=Path('requirements.txt'); b=p.read_bytes(); Path('/tmp/engvideo-requirements.txt').write_text(b.decode('utf-16' if b.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig'), encoding='utf-8')"
-          python -m pip install -r /tmp/engvideo-requirements.txt pytest pytest-cov httpx ruff
+        run: python -m pip install -r requirements.txt pytest pytest-cov httpx ruff
       - name: Check Python names, imports, and local variables
         run: ruff check app scripts migrations --select F401,F821,F822,F823,F841
       - name: Prepare PostgreSQL fixtures
@@ -64,14 +60,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage
-          path: backend/coverage.xml
+          path: Source_Code/Back-end/coverage.xml
           if-no-files-found: ignore
 
   android:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: DoAn
+        working-directory: Source_Code/Front-end
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -90,7 +86,7 @@ jobs:
         with:
           name: android-reports
           path: |
-            DoAn/app/build/reports/lint-results-debug.html
-            DoAn/app/build/reports/tests/testDebugUnitTest/
-            DoAn/app/build/test-results/testDebugUnitTest/
+            Source_Code/Front-end/app/build/reports/lint-results-debug.html
+            Source_Code/Front-end/app/build/reports/tests/testDebugUnitTest/
+            Source_Code/Front-end/app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
