@@ -11,12 +11,26 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: english_video_flashcard_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d english_video_flashcard_test"
+          --health-interval 5s --health-timeout 3s --health-retries 12
     defaults:
       run:
         working-directory: backend
     env:
-      DATABASE_URL: postgresql+psycopg://test_user:test@127.0.0.1:59999/isolated_review
-      DIRECT_DATABASE_URL: postgresql+psycopg://test_user:test@127.0.0.1:59999/isolated_review
+      DATABASE_URL: postgresql+psycopg://test_user:test@127.0.0.1:5433/english_video_flashcard_test
+      DIRECT_DATABASE_URL: postgresql+psycopg://test_user:test@127.0.0.1:5433/english_video_flashcard_test
+      MIGRATION_TEST_DATABASE: postgresql+psycopg://test_user:test@127.0.0.1:5433/english_video_fresh_test
+      LESSON_TEST_DATABASE: postgresql+psycopg://test_user:test@127.0.0.1:5433/english_video_fresh_test
       JWT_SECRET_KEY: local-ci-only-not-a-production-secret
       AZURE_STORAGE_ACCOUNT_NAME: teststorage
       AZURE_STORAGE_ACCOUNT_KEY: dGVzdA==
@@ -35,6 +49,11 @@ jobs:
           python -m pip install -r /tmp/engvideo-requirements.txt pytest pytest-cov httpx ruff
       - name: Check Python names
         run: ruff check app --select F821,F822,F823
+      - name: Prepare PostgreSQL fixtures
+        run: |
+          python -c "import psycopg; conn = psycopg.connect('postgresql://test_user:test@127.0.0.1:5433/postgres', autocommit=True); conn.execute('CREATE DATABASE english_video_fresh_test'); conn.close()"
+          python -m alembic upgrade head
+          DATABASE_URL="$MIGRATION_TEST_DATABASE" DIRECT_DATABASE_URL="$MIGRATION_TEST_DATABASE" python -m alembic upgrade head
       # Integration fixtures self-skip unless a named local test database is
       # available. The portable-backup test additionally requires a specific
       # Docker fixture, so it is excluded and reported separately.
