@@ -96,22 +96,7 @@
             android:name=".ProgressActivity"
             android:exported="false"
             android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".QuizActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".QuizFillActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".QuizDictationActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".QuizResultActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
+
         <activity
             android:name=".AdminActivity"
             android:exported="false"
