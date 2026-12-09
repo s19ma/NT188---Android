@@ -4,6 +4,8 @@
 
 Đồ án cuối kỳ · Nhóm 12 · NT118.R15 · Trường Đại học Công nghệ Thông tin, ĐHQG-HCM
 
+[![Xem trước video giới thiệu English Through Video](Video/Introduction/Intro-Preview.webp)](Video/Introduction/Intro-EnglishThroughVideo.mp4)
+
 [**▶ Xem video giới thiệu (MP4)**](Video/Introduction/Intro-EnglishThroughVideo.mp4) · [Slide thuyết trình](Document/english-through-video.pdf) · [Hướng dẫn chạy](#chạy-backend)
 
 ## Tính năng
