@@ -1,7 +1,6 @@
 """One registration attempt; retains the generated password in memory only."""
 import os
 import secrets
-import sys
 import time
 import requests
 from sqlalchemy import select
