@@ -1,8 +1,32 @@
 # English Through Video
 
-Đồ án Nhóm 12 · NT118.R15 · UIT
+**Học tiếng Anh qua video, từ ngữ cảnh đến ôn tập.**
 
-Ứng dụng Android học tiếng Anh qua video. Người học có thể đọc transcript, chạm vào từ để tra nghĩa, lưu từ vào sổ cá nhân và ôn tập bằng flashcard hoặc trắc nghiệm. Web-admin hỗ trợ quản lý video và theo dõi thống kê học tập.
+Đồ án cuối kỳ · Nhóm 12 · NT118.R15 · Trường Đại học Công nghệ Thông tin, ĐHQG-HCM
+
+[**▶ Xem video giới thiệu (MP4)**](Video/Introduction/Intro-EnglishThroughVideo.mp4) · [Slide thuyết trình](Document/english-through-video.pdf) · [Hướng dẫn chạy](#chạy-backend)
+
+## Tính năng
+
+| Màn hình | Người dùng có thể |
+| --- | --- |
+| **Thư viện video** | Khám phá bài học và lọc video theo chủ đề. |
+| **Bài học** | Phát video, đọc transcript, tra nghĩa trong ngữ cảnh và lưu từ vào sổ cá nhân. |
+| **Ôn tập** | Luyện từ vựng và ngữ pháp của từng bài bằng flashcard hoặc trắc nghiệm. Sổ từ cá nhân có lịch ôn riêng. |
+| **Tiến độ** | Theo dõi các bước đã hoàn thành trong bài và số ngày học liên tiếp. |
+| **Web-admin** | Xem thống kê hoạt động, quản lý thư viện video, tải tài nguyên và xuất bản bài học. |
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+    Android["Android · Java / Media3"] --> API["FastAPI"]
+    Admin["Web-admin"] --> API
+    API --> DB[("PostgreSQL")]
+    API --> Blob["Azure Blob Storage"]
+```
+
+FastAPI cung cấp API cho Android và phục vụ trang quản trị. PostgreSQL lưu tài khoản, nội dung học và tiến độ. Azure Blob Storage lưu video, ảnh thu nhỏ và phụ đề.
 
 ## Cấu trúc nộp bài
 
@@ -19,7 +43,7 @@ Video/
 Others/              # Cấu hình triển khai và phụ đề mẫu
 ```
 
-[Slide PDF](Document/english-through-video.pdf) · [Cấu hình triển khai](Others/Deployment) · [GitHub](https://github.com/s19ma/NT188---Android)
+Các cấu hình systemd và reverse proxy nằm trong [Others/Deployment](Others/Deployment).
 
 ## Chạy backend
 
