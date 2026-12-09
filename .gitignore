@@ -5,3 +5,4 @@ backend/.env/
 !.env.example
 *.pem
 *.key
+.video-transcription-venv/

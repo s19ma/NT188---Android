@@ -28,6 +28,7 @@ public class VocabDetailActivity extends AppCompatActivity {
 
         String word = getIntent().getStringExtra("VOCAB_WORD");
         String phonetic = getIntent().getStringExtra("VOCAB_PHONETIC");
+        String partOfSpeech = getIntent().getStringExtra("VOCAB_POS");
         String level = getIntent().getStringExtra("VOCAB_LEVEL");
         String meaning = getIntent().getStringExtra("VOCAB_MEANING");
         String example = getIntent().getStringExtra("VOCAB_EXAMPLE");
@@ -35,22 +36,32 @@ public class VocabDetailActivity extends AppCompatActivity {
         String savedId = getIntent().getStringExtra("VOCAB_SAVED_ID");
 
         if (word != null && tvWord != null) tvWord.setText(word);
-        if (phonetic != null && tvPhonetic != null) tvPhonetic.setText(phonetic + "  ·  noun");
-        if (level != null && tvLevel != null) tvLevel.setText("Trình độ: " + level);
-        if (meaning != null && tvMeaning != null) tvMeaning.setText("Nghĩa: " + meaning);
-        if (example != null && tvExample != null) tvExample.setText(example + "\nVí dụ minh họa trong ngữ cảnh video học tập.");
-        if (synonyms != null && tvSynonyms != null) tvSynonyms.setText("• Đồng nghĩa: " + synonyms + "\n• Trái nghĩa: casual, informal");
+        if (tvPhonetic != null) {
+            String pronunciation = phonetic == null ? "" : phonetic.trim();
+            String pos = partOfSpeech == null ? "" : partOfSpeech.trim();
+            String details = pronunciation + (!pronunciation.isEmpty() && !pos.isEmpty() ? "  ·  " : "") + pos;
+            tvPhonetic.setText(details.isEmpty() ? "Chưa có phiên âm hoặc từ loại" : details);
+        }
+        if (tvLevel != null) {
+            if (level == null || level.trim().isEmpty()) tvLevel.setVisibility(View.GONE);
+            else tvLevel.setText("Trình độ: " + level);
+        }
+        if (tvMeaning != null) tvMeaning.setText(meaning == null || meaning.trim().isEmpty() ? "Chưa có nghĩa" : "Nghĩa: " + meaning);
+        if (tvExample != null) tvExample.setText(example == null || example.trim().isEmpty() ? "Chưa có câu ngữ cảnh" : example);
+        if (tvSynonyms != null) tvSynonyms.setText(synonyms == null || synonyms.trim().isEmpty() ? "Chưa có từ đồng nghĩa hoặc trái nghĩa" : "Đồng nghĩa: " + synonyms);
 
         View btnEdit = findViewById(R.id.btn_edit);
         if (btnEdit != null) {
             btnEdit.setOnClickListener(v -> {
                 if (savedId == null || BackendApi.token == null) return;
                 String[] states = {"new", "learning", "learned"};
+                String[] labels = {"Mới học", "Đang học", "Đã thuộc"};
                 new AlertDialog.Builder(this).setTitle("Trạng thái học")
-                        .setItems(states, (dialog, which) -> BackendApi.run(this, () -> BackendApi.send(
+                        .setItems(labels, (dialog, which) -> BackendApi.run(this, () -> BackendApi.send(
                                 "/users/me/vocabulary/" + savedId + "/status", "PATCH", "application/json",
                                 new JSONObject().put("learning_status", states[which]).toString(), BackendApi.token), result ->
                                 Toast.makeText(this, "Đã cập nhật trạng thái.", Toast.LENGTH_SHORT).show()))
+                        .setNegativeButton("Hủy", null)
                         .show();
             });
         }

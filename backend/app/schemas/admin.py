@@ -1,6 +1,4 @@
-from datetime import datetime
 from typing import Literal, Optional
-from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -33,10 +31,3 @@ class AdminVideoUpdate(BaseModel):
     category: Optional[str] = Field(default=None, max_length=100)
     cefr_level: Optional[Literal["A1", "A2", "B1", "B2", "C1", "C2"]] = None
     duration_seconds: Optional[int] = Field(default=None, ge=0)
-
-
-class AdminVideoListResponse(BaseModel):
-    items: list
-    total: int
-    limit: int
-    skip: int

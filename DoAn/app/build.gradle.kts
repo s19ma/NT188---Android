@@ -4,7 +4,6 @@ plugins {
 }
 
 val apiBaseUrl = providers.gradleProperty("API_BASE_URL").orElse("").get().trimEnd('/')
-val geminiApiKey = providers.gradleProperty("GEMINI_API_KEY").orElse("").get()
 require(apiBaseUrl.isEmpty() || apiBaseUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?"))) {
     "API_BASE_URL must be an HTTPS origin"
 }
@@ -22,11 +21,10 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = false
     }
 
@@ -65,6 +63,8 @@ dependencies {
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.espresso.core)
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation("androidx.test:runner:1.7.0")
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

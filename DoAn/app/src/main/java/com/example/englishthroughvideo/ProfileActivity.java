@@ -32,53 +32,25 @@ public class ProfileActivity extends AppCompatActivity {
         View btnChangeAvatar = findViewById(R.id.btn_change_avatar);
         View btnEditProfile = findViewById(R.id.btn_edit_profile);
         View btnLogout = findViewById(R.id.btn_logout);
+        View btnSpacedRepetition = findViewById(R.id.btn_spaced_repetition);
 
-        // Click Avatar or Change Avatar button to choose a new icon
         View.OnClickListener changeAvatarListener = v -> {
-            final String[] avatarOptions = {
-                "📘 Biểu tượng Tiếng Anh mới (ENG Book Icon)",
-                "🎨 Avatar Phong cách Tím Indigo",
-                "🟢 Avatar Phong cách Xanh Lá",
-                "📁 Chọn ảnh từ Thư viện / Download"
-            };
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle("Chọn ảnh đại diện mới");
-            builder.setItems(avatarOptions, (dialog, which) -> {
-                if (which == 0) {
-                    if (ivAvatar != null) {
-                        ivAvatar.setImageResource(R.mipmap.ic_launcher);
-                    }
-                    Toast.makeText(this, "Đã đổi ảnh đại diện sang ENG Book Icon thành công!", Toast.LENGTH_SHORT).show();
-                } else if (which == 1) {
-                    if (ivAvatar != null) {
-                        ivAvatar.setImageResource(R.drawable.bg_card_primary);
-                    }
-                    Toast.makeText(this, "Đã đổi ảnh đại diện Tím Indigo thành công!", Toast.LENGTH_SHORT).show();
-                } else if (which == 2) {
-                    if (ivAvatar != null) {
-                        ivAvatar.setImageResource(R.drawable.bg_chip_selected);
-                    }
-                    Toast.makeText(this, "Đã đổi ảnh đại diện Xanh lá thành công!", Toast.LENGTH_SHORT).show();
-                } else {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-                        startActivityForResult(intent, PICK_IMAGE_REQUEST);
-                    } catch (Exception e) {
-                        if (ivAvatar != null) ivAvatar.setImageResource(R.mipmap.ic_launcher);
-                        Toast.makeText(this, "Đã đổi ảnh đại diện mới thành công!", Toast.LENGTH_SHORT).show();
-                    }
-                }
-            });
-            builder.show();
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.setType("image/*");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(intent, PICK_IMAGE_REQUEST);
         };
-
         if (btnChangeAvatar != null) btnChangeAvatar.setOnClickListener(changeAvatarListener);
         if (ivAvatar != null) ivAvatar.setOnClickListener(changeAvatarListener);
 
         // Click to Edit Profile Information
         if (btnEditProfile != null) {
             btnEditProfile.setOnClickListener(v -> showEditProfileDialog());
+        }
+
+        if (btnSpacedRepetition != null) {
+            btnSpacedRepetition.setOnClickListener(v ->
+                    startActivity(new Intent(this, SpacedRepetitionActivity.class)));
         }
 
         // Click Logout -> Open Login screen
@@ -104,7 +76,7 @@ public class ProfileActivity extends AppCompatActivity {
         if (navFlashcard != null) navFlashcard.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, FlashcardActivity.class)));
 
         View navProgress = findViewById(R.id.nav_progress);
-        if (navProgress != null) navProgress.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, ProfileActivity.this.getClass())));
+        if (navProgress != null) navProgress.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, ProgressActivity.class)));
     }
 
     @Override
@@ -112,6 +84,11 @@ public class ProfileActivity extends AppCompatActivity {
         super.onResume();
         if (BackendApi.token == null) BackendApi.token = SessionManager.load(this);
         if (BackendApi.token == null) return;
+        final String avatarToken = BackendApi.token;
+        BackendApi.run(this, () -> BackendApi.getAvatar(avatarToken), bytes -> {
+            if (avatarToken.equals(BackendApi.token) && bytes != null && ivAvatar != null)
+                ivAvatar.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
+        }, error -> { });
         BackendApi.run(this, () -> (org.json.JSONObject) BackendApi.send(
                 "/users/me", "GET", null, null, BackendApi.token), user -> {
             if (tvProfileName != null) tvProfileName.setText(user.isNull("display_name") ? "" : user.optString("display_name", ""));
@@ -127,33 +104,37 @@ public class ProfileActivity extends AppCompatActivity {
         inputName.setHint("Họ và tên");
         if (tvProfileName != null) inputName.setText(tvProfileName.getText().toString());
 
-        final EditText inputEmail = new EditText(this);
-        inputEmail.setHint("Email");
-        if (tvProfileEmail != null) inputEmail.setText(tvProfileEmail.getText().toString());
+        final TextView email = new TextView(this);
+        email.setText("Email: " + (tvProfileEmail == null ? "" : tvProfileEmail.getText().toString()));
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(40, 20, 40, 20);
         layout.addView(inputName);
-        layout.addView(inputEmail);
+        layout.addView(email);
         builder.setView(layout);
 
-        builder.setPositiveButton("Lưu", (dialog, which) -> {
+        builder.setPositiveButton("Lưu", null);
+        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.cancel());
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String newName = inputName.getText().toString().trim();
-            String newEmail = inputEmail.getText().toString().trim();
-
-            if (newName.isEmpty()) return;
+            if (newName.isEmpty()) {
+                inputName.setError("Nhập họ và tên.");
+                return;
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             BackendApi.run(ProfileActivity.this, () -> BackendApi.send("/users/me", "PATCH", "application/json",
                     new org.json.JSONObject().put("display_name", newName).toString(), BackendApi.token), result -> {
                 if (tvProfileName != null) tvProfileName.setText(newName);
-                if (!newEmail.equals(tvProfileEmail == null ? "" : tvProfileEmail.getText().toString())) {
-                    Toast.makeText(ProfileActivity.this, "Backend chưa hỗ trợ đổi email.", Toast.LENGTH_LONG).show();
-                }
+                dialog.dismiss();
+                Toast.makeText(ProfileActivity.this, "Đã cập nhật họ và tên.", Toast.LENGTH_SHORT).show();
+            }, error -> {
+                if (dialog.isShowing()) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                Toast.makeText(ProfileActivity.this, error, Toast.LENGTH_LONG).show();
             });
-        });
-
-        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.cancel());
-        builder.show();
+        }));
+        dialog.show();
     }
 
     @Override
@@ -161,10 +142,43 @@ public class ProfileActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == PICK_IMAGE_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri imageUri = data.getData();
-            if (ivAvatar != null) {
-                ivAvatar.setImageURI(imageUri);
-                Toast.makeText(this, "Đổi ảnh đại diện thành công!", Toast.LENGTH_SHORT).show();
-            }
+            final String token = BackendApi.token;
+            if (token == null) return;
+            BackendApi.run(this, () -> {
+                android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                try (java.io.InputStream in = getContentResolver().openInputStream(imageUri)) {
+                    android.graphics.BitmapFactory.decodeStream(in, null, bounds);
+                }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new java.io.IOException("Invalid image");
+                android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+                options.inSampleSize = 1;
+                while (bounds.outWidth / options.inSampleSize > 1024 || bounds.outHeight / options.inSampleSize > 1024) options.inSampleSize *= 2;
+                android.graphics.Bitmap bitmap;
+                try (java.io.InputStream in = getContentResolver().openInputStream(imageUri)) {
+                    bitmap = android.graphics.BitmapFactory.decodeStream(in, null, options);
+                }
+                if (bitmap == null) throw new java.io.IOException("Invalid image");
+                java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output);
+                bitmap.recycle();
+                byte[] uploadedBytes = output.toByteArray();
+                BackendApi.sendMultipart("/users/me/avatar", "file", "avatar.jpg", "image/jpeg",
+                        new java.io.ByteArrayInputStream(uploadedBytes), token);
+                return uploadedBytes;
+            }, bytes -> {
+                if (!token.equals(BackendApi.token)) return;
+                if (bytes != null && ivAvatar != null) {
+                    ivAvatar.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
+                }
+                Toast.makeText(this, "Đã lưu ảnh đại diện.", Toast.LENGTH_SHORT).show();
+                BackendApi.run(this, () -> BackendApi.getAvatar(token), syncedBytes -> {
+                    if (token.equals(BackendApi.token) && syncedBytes != null && ivAvatar != null) {
+                        ivAvatar.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(
+                                syncedBytes, 0, syncedBytes.length));
+                    }
+                }, error -> { });
+            }, error -> Toast.makeText(this, "Không thể lưu ảnh đại diện: " + error, Toast.LENGTH_LONG).show());
         }
     }
 }

@@ -67,6 +67,13 @@ class AzureStorageService:
         client = self.get_blob_client(blob_name, resource_type)
         client.upload_blob(data, overwrite=True, content_settings=ContentSettings(content_type=content_type))
 
+    def delete_blob(self, blob_name: str, resource_type: ResourceType) -> None:
+        """Delete a blob when it exists; tolerate already-missing blobs."""
+        try:
+            self.get_blob_client(blob_name, resource_type).delete_blob()
+        except ResourceNotFoundError:
+            return
+
     def generate_read_url(
         self,
         blob_name: str,

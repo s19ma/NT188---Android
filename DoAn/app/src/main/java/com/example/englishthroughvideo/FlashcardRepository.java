@@ -14,7 +14,6 @@ public final class FlashcardRepository {
     public static volatile int lastDueCount;
     public static volatile int lastGoalRemaining;
     public static volatile boolean lastFixedIntervals;
-    private static final List<FlashcardItem> studyDeck = new ArrayList<>();
 
     public interface Callback<T> { void onSuccess(T value); void onError(String message); }
 
@@ -44,19 +43,6 @@ public final class FlashcardRepository {
             lastReviewedAt = saved.optString("last_reviewed_at", null);
         }
 
-        private FlashcardItem(VocabularyRepository.VocabItem item) {
-            savedId = item.savedId == null ? "" : item.savedId;
-            vocabularyId = item.vocabularyId == null ? "" : item.vocabularyId;
-            word = item.word == null ? "" : item.word;
-            phonetic = item.phonetic == null ? "" : item.phonetic;
-            meaning = item.meaning == null ? "" : item.meaning;
-            context = item.example == null ? "" : item.example;
-            learningStatus = item.learningStatus == null ? "new" : item.learningStatus;
-            easeFactor = 2.5d;
-            intervalDays = repetitions = reviewCount = 0;
-            nextReviewAt = lastReviewedAt = null;
-        }
-
         JSONObject toJson() throws Exception {
             JSONObject vocabulary = new JSONObject().put("id", vocabularyId).put("lemma", word)
                     .put("phonetic", phonetic).put("definition", meaning);
@@ -72,8 +58,9 @@ public final class FlashcardRepository {
     private FlashcardRepository() { }
 
     /** Read all saved cards, including cards scheduled for a later review. */
-    public static void loadPracticeCards(Activity activity, int filter, Callback<List<FlashcardItem>> callback) {
+    public static void loadPracticeCards(Activity activity, int filter, String search, Callback<List<FlashcardItem>> callback) {
         final String token = BackendApi.token;
+        final String query = search == null ? "" : search.trim().toLowerCase(java.util.Locale.ROOT);
         BackendApi.run(activity, () -> {
             List<FlashcardItem> result = new ArrayList<>();
             for (int skip = 0; ; skip += 100) {
@@ -82,30 +69,14 @@ public final class FlashcardRepository {
                     FlashcardItem item = new FlashcardItem(page.getJSONObject(i));
                     boolean learned = "learned".equals(item.learningStatus);
                     if ((filter == 2 && learned) || (filter == 3 && !learned)) continue;
+                    if (!query.isEmpty() && !item.word.toLowerCase(java.util.Locale.ROOT).contains(query)
+                            && !item.meaning.toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
                     result.add(item);
                 }
                 if (page.length() < 100) break;
             }
             return result;
         }, callback::onSuccess, callback::onError);
-    }
-
-    /**
-     * Stages the exact filtered vocabulary list selected from the Vocabulary screen.
-     * This is separate from the server's due queue so “study all” always has cards to flip.
-     */
-    public static void startStudyDeck(List<VocabularyRepository.VocabItem> vocabulary) {
-        studyDeck.clear();
-        for (VocabularyRepository.VocabItem item : vocabulary) {
-            if (item != null && item.word != null && !item.word.trim().isEmpty()) studyDeck.add(new FlashcardItem(item));
-        }
-    }
-
-    /** Returns the staged deck once, preventing a later normal Flashcard entry from reusing it. */
-    public static List<FlashcardItem> takeStudyDeck() {
-        List<FlashcardItem> result = new ArrayList<>(studyDeck);
-        studyDeck.clear();
-        return result;
     }
 
     /** Loads cards due now, in the backend scheduler's ordering. */
@@ -160,34 +131,4 @@ public final class FlashcardRepository {
         }, callback::onSuccess, callback::onError);
     }
 
-    static java.util.Date parseReviewTime(String value) throws Exception {
-        if (value == null || !value.matches(".*(Z|[+-][0-9]{2}:[0-9]{2})$"))
-            throw new IllegalArgumentException("Review time lacks UTC offset");
-        String normalized = value.replaceFirst("\\.[0-9]+(?=Z|[+-][0-9]{2}:[0-9]{2}$)", "");
-        java.text.SimpleDateFormat parser = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US);
-        parser.setLenient(false);
-        return parser.parse(normalized);
-    }
-
-    /** Sends the exact ReviewVocabularyRequest JSON: {"rating":"again|hard|good|easy"}. */
-    public static void rate(Activity activity, String savedId, String rating, Callback<FlashcardItem> callback) {
-        if (savedId == null || savedId.isEmpty()) { callback.onError("Flashcard không có mã lưu hợp lệ."); return; }
-        if (!isRating(rating)) { callback.onError("Mức đánh giá flashcard không hợp lệ."); return; }
-        BackendApi.run(activity, () -> {
-            JSONObject response = (JSONObject) BackendApi.send("/users/me/flashcards/" + savedId + "/review",
-                    "POST", "application/json", new JSONObject().put("rating", rating).toString(), BackendApi.token);
-            return new FlashcardItem(response);
-        }, callback::onSuccess, callback::onError);
-    }
-
-    public static void delete(Activity activity, String savedId, Callback<Void> callback) {
-        BackendApi.run(activity, () -> {
-            BackendApi.send("/users/me/vocabulary/" + savedId, "DELETE", null, null, BackendApi.token);
-            return null;
-        }, ignored -> callback.onSuccess(null), callback::onError);
-    }
-
-    private static boolean isRating(String rating) {
-        return "again".equals(rating) || "hard".equals(rating) || "good".equals(rating) || "easy".equals(rating);
-    }
 }

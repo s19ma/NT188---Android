@@ -19,6 +19,7 @@ public class VocabularyActivity extends AppCompatActivity {
     private LinearLayout containerVocabList;
     private final List<VocabularyRepository.VocabItem> vocabList = new ArrayList<>();
     private int loadVersion;
+    private android.widget.EditText search;
     private int currentFilter = 1; // 1: All, 2: Learning, 3: Mastered
 
     @Override
@@ -31,6 +32,12 @@ public class VocabularyActivity extends AppCompatActivity {
         tabVocabMastered = findViewById(R.id.tab_vocab_mastered);
         containerVocabList = findViewById(R.id.container_vocab_list);
         btnStudyAll = findViewById(R.id.btn_study_flashcard_all);
+        search = findViewById(R.id.et_vocabulary_search);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) { renderVocabList(); }
+            public void afterTextChanged(android.text.Editable e) { }
+        });
 
         if (btnStudyAll instanceof LinearLayout) {
             View child = ((LinearLayout) btnStudyAll).getChildAt(0);
@@ -52,6 +59,7 @@ public class VocabularyActivity extends AppCompatActivity {
                 for (VocabularyRepository.VocabItem item : vocabList) {
                     if (currentFilter == 2 && item.isMastered()) continue;
                     if (currentFilter == 3 && !item.isMastered()) continue;
+                    if (!matchesSearch(item)) continue;
                     selected.add(item);
                 }
                 if (selected.isEmpty()) {
@@ -60,6 +68,7 @@ public class VocabularyActivity extends AppCompatActivity {
                 }
                 Intent intent = new Intent(VocabularyActivity.this, FlashcardActivity.class);
                 intent.putExtra("practice_filter", currentFilter);
+                intent.putExtra("practice_query", search.getText().toString().trim());
                 startActivity(intent);
             });
         }
@@ -116,6 +125,7 @@ public class VocabularyActivity extends AppCompatActivity {
         for (VocabularyRepository.VocabItem item : vocabList) {
             if (currentFilter == 2 && item.isMastered()) continue;
             if (currentFilter == 3 && !item.isMastered()) continue;
+            if (!matchesSearch(item)) continue;
 
             // Create Card Container
             LinearLayout card = new LinearLayout(this);
@@ -199,6 +209,7 @@ public class VocabularyActivity extends AppCompatActivity {
                 intent.putExtra("VOCAB_WORD", item.word);
                 intent.putExtra("VOCAB_SAVED_ID", item.savedId);
                 intent.putExtra("VOCAB_PHONETIC", item.phonetic);
+            intent.putExtra("VOCAB_POS", item.pos);
                 intent.putExtra("VOCAB_LEVEL", item.level);
                 intent.putExtra("VOCAB_MEANING", item.meaning);
                 intent.putExtra("VOCAB_EXAMPLE", item.example);
@@ -221,6 +232,12 @@ public class VocabularyActivity extends AppCompatActivity {
         if (landscape && displayed % 2 != 0 && row != null) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
     }
 
+    private boolean matchesSearch(VocabularyRepository.VocabItem item) {
+        String query = search == null ? "" : search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+        return query.isEmpty() || (item.word != null && item.word.toLowerCase(java.util.Locale.ROOT).contains(query))
+                || (item.meaning != null && item.meaning.toLowerCase(java.util.Locale.ROOT).contains(query));
+    }
+
     private void selectVocabTab(int index) {
         currentFilter = index;
         if (tabVocabAll == null || tabVocabLearning == null || tabVocabMastered == null) return;
@@ -237,15 +254,15 @@ public class VocabularyActivity extends AppCompatActivity {
         if (index == 1) {
             tabVocabAll.setBackgroundResource(R.drawable.bg_chip_selected);
             tabVocabAll.setTextColor(Color.WHITE);
-            if (tvStudyBtnText != null) tvStudyBtnText.setText("🎴 Ôn tập tất cả từ vựng bằng Flashcard");
+            if (tvStudyBtnText != null) tvStudyBtnText.setText("🎴 Luyện từ đã lưu bằng flashcard");
         } else if (index == 2) {
             tabVocabLearning.setBackgroundResource(R.drawable.bg_chip_selected);
             tabVocabLearning.setTextColor(Color.WHITE);
-            if (tvStudyBtnText != null) tvStudyBtnText.setText("🎴 Ôn tập từ vựng đang học bằng Flashcard");
+            if (tvStudyBtnText != null) tvStudyBtnText.setText("🎴 Luyện từ đang học bằng flashcard");
         } else if (index == 3) {
             tabVocabMastered.setBackgroundResource(R.drawable.bg_chip_selected);
             tabVocabMastered.setTextColor(Color.WHITE);
-            if (tvStudyBtnText != null) tvStudyBtnText.setText("🎴 Ôn tập từ vựng đã thuộc bằng Flashcard");
+            if (tvStudyBtnText != null) tvStudyBtnText.setText("🎴 Luyện từ đã thuộc bằng flashcard");
         }
 
         renderVocabList();

@@ -1,13 +1,16 @@
 import logging
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints import (
     playback,
     progress,
+    lesson_practice,
     statistics,
     subtitles,
     admin,
@@ -16,6 +19,8 @@ from app.api.v1.endpoints import (
     users,
     videos,
     vocabulary,
+    learning_content,
+    video_tags,
 )
 from app.core.config import settings
 from app.db.database import engine, get_db
@@ -54,11 +59,15 @@ app.include_router(playback.router, prefix="/api/v1")
 app.include_router(subtitles.router, prefix="/api/v1")
 app.include_router(vocabulary.router, prefix="/api/v1")
 app.include_router(vocabulary.flashcard_router, prefix="/api/v1")
+app.include_router(learning_content.router, prefix="/api/v1")
+app.include_router(video_tags.router, prefix="/api/v1")
 app.include_router(progress.router, prefix="/api/v1")
+app.include_router(lesson_practice.router, prefix="/api/v1")
 app.include_router(statistics.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(quizzes.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
+app.mount("/web-admin", StaticFiles(directory=Path(__file__).parent / "web_admin", html=True), name="web-admin")
 
 
 # ──────────────────────────────────────────────

@@ -49,7 +49,7 @@
                     android:id="@+id/et_search"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:hint="🔍  Tìm video hoặc từ vựng..."
+                    android:hint="🔍  Tìm video..."
                     android:textSize="14sp"
                     android:textColor="#FF0F172A"
                     android:textColorHint="#FF94A3B8"
@@ -57,77 +57,40 @@
                     android:fontFamily="Inter" />
             </LinearLayout>
 
-            <!-- STREAK / CALENDAR CARD -->
+            <!-- Compact streak card -->
             <LinearLayout
+                android:id="@+id/streak_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_home_streak"
-                android:orientation="vertical"
+                android:layout_marginBottom="18dp"
+                android:background="@drawable/bg_practice_green"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:padding="14dp"
-                android:elevation="1dp"
-                android:layout_marginBottom="18dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="4dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Chuỗi học tập"
-                        android:textSize="16sp"
-                        android:textColor="#FF3730A3"
-                        android:textStyle="bold"
-                        android:fontFamily="Inter" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:id="@+id/streak_count" android:text="-- ngày"
-                        android:textSize="13sp"
-                        android:textColor="#FF6D28D9"
-                        android:textStyle="bold"
-                        android:background="@drawable/bg_streak_badge"
-                        android:paddingHorizontal="9dp"
-                        android:paddingVertical="5dp"
-                        android:fontFamily="Inter" />
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="Xem chi tiết số ngày học liên tiếp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="🔥" android:textSize="28sp" android:layout_marginEnd="12dp" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/streak_count" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:text="Đang tải…"
+                        android:textColor="#FF0F172A" android:textSize="17sp" android:textStyle="bold" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp" android:text="Duy trì thói quen học tập mỗi ngày!"
+                        android:textColor="#FF475569" android:textSize="12sp" />
                 </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Hoàn thành tối đa 30 thẻ đến hạn để giữ chuỗi."
-                    android:textSize="12sp"
-                    android:textColor="#FF64748B"
-                    android:layout_marginBottom="10dp"
-                    android:fontFamily="Inter" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center"
-                    android:weightSum="7">
-
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_0" android:text="T2\n✓" android:textSize="11sp" android:textColor="#FF4F46E5" android:gravity="center" android:background="@drawable/bg_streak_done" android:layout_marginEnd="4dp" android:textStyle="bold" />
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_1" android:text="T3\n✓" android:textSize="11sp" android:textColor="#FF4F46E5" android:gravity="center" android:background="@drawable/bg_streak_done" android:layout_marginEnd="4dp" android:textStyle="bold" />
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_2" android:text="T4\n✓" android:textSize="11sp" android:textColor="#FF4F46E5" android:gravity="center" android:background="@drawable/bg_streak_done" android:layout_marginEnd="4dp" android:textStyle="bold" />
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_3" android:text="T5\n✓" android:textSize="11sp" android:textColor="#FF4F46E5" android:gravity="center" android:background="@drawable/bg_streak_done" android:layout_marginEnd="4dp" android:textStyle="bold" />
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_4" android:text="T6\n✓" android:textSize="11sp" android:textColor="#FFFFFFFF" android:gravity="center" android:background="@drawable/bg_streak_today" android:layout_marginEnd="4dp" android:textStyle="bold" />
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_5" android:text="T7\n•" android:textSize="11sp" android:textColor="#FF94A3B8" android:gravity="center" android:background="@drawable/bg_streak_pending" android:layout_marginEnd="4dp" />
-                    <TextView android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:id="@+id/streak_day_6" android:text="CN\n•" android:textSize="11sp" android:textColor="#FF94A3B8" android:gravity="center" android:background="@drawable/bg_streak_pending" />
-                </LinearLayout>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="›" android:textSize="26sp" android:textColor="#FF475569"
+                    android:paddingStart="8dp" />
             </LinearLayout>
 
             <!-- SECTION: TẤT CẢ VIDEO & FILTER CHIPS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Danh sách video"
+                android:text="Video dành cho bạn"
                 android:textSize="18sp"
                 android:textColor="#FF0F172A"
                 android:textStyle="bold"

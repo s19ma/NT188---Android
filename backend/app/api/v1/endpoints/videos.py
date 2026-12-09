@@ -14,6 +14,33 @@ from app.services.azure_storage import azure_storage
 router = APIRouter(prefix="/videos", tags=["Videos"])
 
 
+@router.get("/search", summary="Tìm kiếm video đã xuất bản")
+def search_published_videos(
+    q: str = Query(..., min_length=1, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    keyword = f"%{q.strip()}%"
+    stmt = (
+        select(Video)
+        .where(
+            Video.status == "published",
+            (Video.title.ilike(keyword)
+             | Video.description.ilike(keyword)
+             | Video.category.ilike(keyword)),
+        )
+        .order_by(Video.created_at.desc())
+        .limit(limit)
+    )
+    videos = db.scalars(stmt).all()
+    return [{
+        "type": "video",
+        "id": str(video.id),
+        "title": video.title,
+        "subtitle": video.category or video.cefr_level or "Video",
+    } for video in videos]
+
+
 @router.get("", response_model=List[VideoResponse], summary="Lấy danh sách video đã published (Public)")
 def list_published_videos(
     cefr_level: Optional[str] = Query(None, description="Lọc theo trình độ CEFR (A1-C2)"),

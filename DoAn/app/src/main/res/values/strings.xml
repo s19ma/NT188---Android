@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name"><LearningEnglish></LearningEnglish></string>
+    <string name="app_name">English Through Video</string>
     <string name="english_through_video">English Through Video</string>
     <string name="h_c_ti_ng_anh_qua_video_t_v">Học tiếng Anh qua video, từ vựng theo ngữ cảnh</string>
     <string name="email">EMAIL</string>
@@ -23,7 +23,7 @@
     <string name="how_to_speak_like_a_native">How to Speak Like a Native</string>
     <string name="str_12_40_21_05_b2">12:40 / 21:05  ·  B2</string>
     <string name="daily_conversations_101">Daily Conversations 101</string>
-    <string name="str_70_ho_n_th_nh_a2">70% hoàn thành  ·  A2</string>
+    <string name="str_70_ho_n_th_nh_a2" formatted="false">70% hoàn thành  ·  A2</string>
     <string name="ted_the_power_of_habit">TED: The Power of Habit</string>
     <string name="m_i_c1">Mới  ·  C1</string>
     <string name="th_m_video_m_i">Thêm video mới</string>

@@ -1,5 +1,5 @@
 """Build a sanitized production read-only API inventory; no response secrets are saved."""
-import json, os
+import os
 from pathlib import Path
 import requests
 from scripts.verify_production_backup_local import unprotect_key

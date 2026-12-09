@@ -10,6 +10,11 @@ class LearningProgressUpdate(BaseModel):
     is_completed: bool = False
 
 
+class WatchEventRequest(BaseModel):
+    event_id: UUID
+    duration_ms: int = Field(gt=0, le=300000)
+
+
 class LearningProgressResponse(BaseModel):
     video_id: UUID
     position_ms: int

@@ -5,15 +5,32 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.dialects.postgresql import insert
 
 from app.api.deps import get_current_user
 from app.db.database import get_db
 from app.models.learning_progress import LearningProgress
 from app.models.user import User
 from app.models.video import Video
-from app.schemas.progress import LearningProgressResponse, LearningProgressUpdate
+from app.models.watch_event import WatchEvent
+from app.models.video_completion import VideoCompletion
+from app.services.streak import VIETNAM
+from app.schemas.progress import LearningProgressResponse, LearningProgressUpdate, WatchEventRequest
 
 router = APIRouter(tags=["Learning Progress"])
+
+
+@router.post('/users/me/progress/{video_id}/watch-events')
+def record_watch_event(video_id: UUID, body: WatchEventRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _published_video(db, video_id)
+    db.execute(insert(WatchEvent).values(user_id=current_user.id, event_id=body.event_id,
+        video_id=video_id, duration_ms=body.duration_ms).on_conflict_do_nothing())
+    existing = db.get(WatchEvent, (current_user.id, body.event_id))
+    if existing.video_id != video_id or existing.duration_ms != body.duration_ms:
+        db.rollback()
+        raise HTTPException(status_code=409, detail='Watch event ID already used with another payload')
+    db.commit()
+    return {'message': 'Watch time recorded'}
 
 
 def _to_response(row: LearningProgress) -> LearningProgressResponse:
@@ -105,12 +122,16 @@ def upsert_my_video_progress(
 ):
     video = _published_video(db, video_id)
     now = datetime.now(timezone.utc)
+    # Serialize a user's progress writes, including the first insert where no
+    # progress row exists yet.
+    db.execute(select(User.id).where(User.id == current_user.id).with_for_update())
     row = db.scalar(
         select(LearningProgress).where(
             LearningProgress.user_id == current_user.id,
             LearningProgress.video_id == video_id,
-        )
+        ).with_for_update()
     )
+    newly_completed = body.is_completed and (row is None or not row.is_completed)
     if row is None:
         row = LearningProgress(
             user_id=current_user.id,
@@ -123,10 +144,14 @@ def upsert_my_video_progress(
         db.add(row)
     else:
         row.position_ms = body.position_ms
-        row.is_completed = body.is_completed
+        # A later playback position update must not erase an earlier completion.
+        row.is_completed = row.is_completed or body.is_completed
         row.last_watched_at = now
         row.updated_at = now
 
+    if newly_completed:
+        db.execute(insert(VideoCompletion).values(user_id=current_user.id, video_id=video_id,
+            activity_date=now.astimezone(VIETNAM).date(), completed_at=now).on_conflict_do_nothing())
     db.commit()
     db.refresh(row)
     row.video = video
