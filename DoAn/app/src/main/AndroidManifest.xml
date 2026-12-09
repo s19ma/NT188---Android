@@ -122,18 +122,7 @@
             android:exported="false"
             android:theme="@style/Theme.EnglishThroughVideo" />
 
-            <activity
-            android:name=".UploadVideoActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".SummaryActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
-        <activity
-            android:name=".VideoVocabActivity"
-            android:exported="false"
-            android:theme="@style/Theme.EnglishThroughVideo" />
+
 
 
 </application>
