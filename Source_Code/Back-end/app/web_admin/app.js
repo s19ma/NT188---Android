@@ -183,8 +183,17 @@ async function loadUserActivity(append) {
 $("#load-users").onclick=()=>run(()=>loadUserActivity(false));
 const videoFilters=document.createElement("div");videoFilters.className="row";videoFilters.innerHTML='<label>Trình độ<select id="video-level"><option value="">Tất cả</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label><label>Danh mục<input id="video-category" placeholder="Nhập danh mục chính xác"></label>';$("#video-list").before(videoFilters);$("#video-level").onchange=()=>run(()=>loadVideos());$("#video-category").onchange=()=>run(()=>loadVideos());
 const userFilters=document.createElement("div");userFilters.className="row";userFilters.innerHTML='<label>Trạng thái<select id="user-status"><option value="">Tất cả</option><option value="active">Hoạt động</option><option value="inactive">Đã khóa</option></select></label><label>Hoạt động gần đây<select id="user-recent"><option value="">Tất cả</option><option value="1">24 giờ</option><option value="7">7 ngày</option><option value="30">30 ngày</option></select></label>';$("#load-users").before(userFilters);
-const insights=document.createElement("section");insights.className="card distribution";insights.innerHTML='<h2>Xu hướng 14 ngày</h2><p>Người đăng ký và người đạt điều kiện chuỗi ôn tập theo ngày, giờ Việt Nam.</p><div id="trend-list"></div><h2>Cảnh báo bản nháp</h2><p>Kiểm tra thông tin đã lưu; không xác nhận sự tồn tại của file trên Blob.</p><div id="warnings-list"></div>';$("#learning-stats").after(insights);
-async function loadTrends(){const data=await request('/admin/trends?days=14');const list=$("#trend-list");list.replaceChildren();for(const day of data.days){const row=document.createElement("div");row.className="distribution-row";const label=document.createElement("span");label.textContent=day.date;const bar=document.createElement("progress");bar.max=Math.max(1,...data.days.map(d=>Math.max(d.registrations,d.streak_learners)));bar.value=day.streak_learners;const number=document.createElement("span");number.textContent=`${day.streak_learners} học / ${day.registrations} mới`;row.append(label,bar,number);list.append(row);}}
+const insights=document.createElement("section");insights.className="card distribution";insights.innerHTML='<h2>Xu hướng 14 ngày</h2><p>Mỗi dòng là một ngày theo giờ Việt Nam. Cột chuỗi học chỉ đếm người đạt điều kiện ghi nhận chuỗi trong ngày đó.</p><div id="trend-list"></div><h2>Cảnh báo bản nháp</h2><p>Kiểm tra thông tin đã lưu; không xác nhận sự tồn tại của file trên Blob.</p><div id="warnings-list"></div>';$("#learning-stats").after(insights);
+async function loadTrends() {
+  const {days} = await request("/admin/trends?days=14");
+  const table = tableBody($("#trend-list"), "Xu hướng 14 ngày",
+    ["Ngày", "Người đạt điều kiện chuỗi học", "Tài khoản đăng ký mới"]);
+  for (const day of days) {
+    const [year, month, date] = day.date.split("-");
+    addTableRow(table, `${date}/${month}/${year}`, quizNumber.format(day.streak_learners),
+      quizNumber.format(day.registrations));
+  }
+}
 async function loadWarnings(){const data=await request('/admin/video-warnings');const list=$("#warnings-list");list.replaceChildren();const missing=data.filter(v=>v.missing.length);for(const video of missing)list.append(collectionRow(video.title,"Thiếu: "+video.missing.join(", ")));if(!missing.length)list.textContent="Không có bản nháp thiếu thông tin trong 50 video gần nhất.";}
 async function loadDictionary() {
   const query = new URLSearchParams({q: $("#dictionary-search").value.trim(), limit: "50"});
