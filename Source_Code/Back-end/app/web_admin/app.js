@@ -16,7 +16,7 @@ async function request(path, options = {}) {
   if (!response.ok) { const detail = body?.detail; const error = new Error(typeof detail === "string" ? detail : detail?.message || `Máy chủ báo lỗi ${response.status}`); error.status = response.status; throw error; }
   return body;
 }
-function signOut() { token = null; selected = null; videoGeneration++; userGeneration++; quizGeneration++; $(".admin-nav").hidden=true; clearTimeout(searchTimer); videoPageLoading=false; userPageLoading=false; quizOffset=0; quizFilters=new URLSearchParams(); $("#quiz-filter").reset(); $("#quiz-stats").replaceChildren(); $("#login-form").reset(); $("#video-form").reset(); ["#users-list","#dictionary-list","#quiz-list","#video-list"].forEach(id=>$(id).replaceChildren()); $("#assets").hidden = true; $("#dashboard").hidden = true; $("#login-panel").hidden = false; $("#logout").hidden = true; }
+function signOut() { token = null; selected = null; videoGeneration++; userGeneration++; quizGeneration++; $(".admin-nav").hidden=true; clearTimeout(searchTimer); videoPageLoading=false; userPageLoading=false; quizOffset=0; quizFilters=new URLSearchParams(); $("#quiz-filter").reset(); $("#quiz-stats").replaceChildren(); $("#login-form").reset(); $("#video-form").reset(); ["#users-list","#dictionary-list","#quiz-list","#video-list"].forEach(id=>$(id).replaceChildren()); $("#assets").hidden = true; $("#dashboard").hidden = true; $("#login-panel").hidden = false; $("#logout").hidden = true; updateBackToTop(); }
 function jsonOptions(method, body) { return {method, headers: {"Content-Type":"application/json"}, body:JSON.stringify(body)}; }
 async function loadOverview() {
   const data = await request("/admin/overview");
@@ -67,6 +67,7 @@ $("#login-form").onsubmit = event => {
       $("#dashboard").hidden = false;
       $("#logout").hidden = false;
       $(".admin-nav").hidden = false;
+      updateBackToTop();
     } catch (error) {
       signOut();
       throw error;
@@ -314,3 +315,15 @@ window.addEventListener("hashchange", () => run(openPage));
 document.querySelectorAll(".admin-nav a").forEach(link => link.addEventListener("click", () => {
   if (link.hash === location.hash) run(openPage);
 }));
+
+const backToTop = $("#back-to-top");
+function updateBackToTop() {
+  backToTop.hidden = !token || window.scrollY < 320;
+}
+window.addEventListener("scroll", updateBackToTop, {passive: true});
+backToTop.addEventListener("click", () => {
+  const heading = document.querySelector("[data-page]:not([hidden]) h2");
+  heading?.focus({preventScroll: true});
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top: 0, behavior: reduceMotion ? "auto" : "smooth"});
+});

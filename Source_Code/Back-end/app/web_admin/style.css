@@ -110,3 +110,16 @@ tbody tr:hover { background: #faf7ff; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 td .collection-row { padding: 0; border-bottom: 0; } .table-actions { display: flex; flex-wrap: wrap; gap: 6px; } td textarea { margin-top: 0; min-width: 125px; }
+
+#back-to-top {
+  position: fixed;
+  z-index: 10;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 14px #35237244;
+}
