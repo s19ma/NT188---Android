@@ -1,9 +1,10 @@
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import delete, func, select, union_all
+from sqlalchemy import delete, distinct, func, select, true, union_all
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -217,6 +218,57 @@ def admin_delete_draft(video_id: uuid.UUID, db: Session = Depends(get_db), _: Us
 def admin_quiz_attempts(limit: int = Query(default=50, ge=1, le=100), skip: int = Query(default=0, ge=0), db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
     stmt = select(QuizAttempt.id, QuizAttempt.score, QuizAttempt.total_questions, QuizAttempt.submitted_at, User.email).join(User, User.id == QuizAttempt.user_id).order_by(QuizAttempt.submitted_at.desc()).offset(skip).limit(limit)
     return [dict(row) for row in db.execute(stmt).mappings()]
+
+
+@router.get("/quiz-report")
+def admin_quiz_report(
+    q: str = Query("", max_length=254),
+    from_date: date | None = None,
+    to_date: date | None = None,
+    order: Literal["newest", "oldest"] = "newest",
+    limit: int = Query(25, ge=1, le=100),
+    skip: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_admin),
+):
+    if from_date and to_date and from_date > to_date:
+        raise HTTPException(422, "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.")
+    vietnam = ZoneInfo("Asia/Ho_Chi_Minh")
+    percent = 100.0 * QuizAttempt.score / func.nullif(QuizAttempt.total_questions, 0)
+    filtered = select(
+        QuizAttempt.id, QuizAttempt.user_id, QuizAttempt.score,
+        QuizAttempt.total_questions, QuizAttempt.submitted_at, User.email,
+        percent.label("accuracy"),
+    ).join(User, User.id == QuizAttempt.user_id)
+    if q.strip():
+        filtered = filtered.where(func.lower(User.email).contains(q.strip().lower(), autoescape=True))
+    if from_date:
+        filtered = filtered.where(QuizAttempt.submitted_at >= datetime.combine(from_date, time.min, vietnam))
+    if to_date:
+        filtered = filtered.where(QuizAttempt.submitted_at <= datetime.combine(to_date, time.max, vietnam))
+    rows = filtered.cte()
+    totals = select(
+        func.count().label("total"),
+        func.count(distinct(rows.c.user_id)).label("participants"),
+        func.avg(rows.c.accuracy).label("average_accuracy"),
+    ).cte()
+    sort = rows.c.submitted_at.asc() if order == "oldest" else rows.c.submitted_at.desc()
+    page = select(rows).order_by(sort, rows.c.id).offset(skip).limit(limit).cte()
+    sort_page = page.c.submitted_at.asc() if order == "oldest" else page.c.submitted_at.desc()
+    result = db.execute(
+        select(totals, page).select_from(totals.outerjoin(page, true()))
+        .order_by(sort_page, page.c.id)
+    ).mappings().all()
+    summary = result[0]
+    return {
+        "total": summary["total"],
+        "participants": summary["participants"],
+        "average_accuracy": summary["average_accuracy"],
+        "items": [
+            {key: row[key] for key in ("id", "email", "score", "total_questions", "submitted_at", "accuracy")}
+            for row in result if row["id"] is not None
+        ],
+    }
 
 
 @router.get("/videos", response_model=list[VideoResponse])
