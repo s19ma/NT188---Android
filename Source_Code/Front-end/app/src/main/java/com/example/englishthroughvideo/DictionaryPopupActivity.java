@@ -83,17 +83,40 @@ public class DictionaryPopupActivity extends AppCompatActivity {
         if (tvRelated != null) tvRelated.setText("Đang tải…");
         View save = findViewById(R.id.btn_save_vocab);
         if (save != null) save.setEnabled(false);
-        BackendApi.run(this, () -> (JSONObject) BackendApi.send("/dictionary/"
-                + java.net.URLEncoder.encode(word.trim(), "UTF-8"), "GET", null, null, null), item -> {
-            vocabularyId = item.isNull("vocabulary_id") ? "" : item.optString("vocabulary_id", "");
+        BackendApi.run(this, () -> {
+            JSONObject item = (JSONObject) BackendApi.send("/dictionary/"
+                    + java.net.URLEncoder.encode(word.trim(), "UTF-8"), "GET", null, null, null);
+            String id = dictionaryText(item, "vocabulary_id");
+            if (!id.isEmpty()) {
+                try {
+                    JSONObject details = (JSONObject) BackendApi.send("/vocabulary/" + id,
+                            "GET", null, null, null);
+                    String localized = dictionaryText(details, "definition");
+                    String original = dictionaryText(details, "english_definition");
+                    if (!original.isEmpty() && !localized.equals(original)) {
+                        item.put("vietnamese_definition", localized);
+                    }
+                } catch (Exception ignored) {
+                    // Keep the dictionary result usable when localized details are unavailable.
+                }
+            }
+            return item;
+        }, item -> {
+            vocabularyId = dictionaryText(item, "vocabulary_id");
             if (tvWord != null) tvWord.setText(item.optString("word", word));
             String phonetic = item.isNull("phonetic") ? "" : item.optString("phonetic", "");
             String partOfSpeech = item.isNull("part_of_speech") ? "" : item.optString("part_of_speech", "");
             String pronunciation = phonetic + (!phonetic.isEmpty() && !partOfSpeech.isEmpty() ? "  ·  " : "") + partOfSpeech;
             if (tvPhonetic != null) tvPhonetic.setText(pronunciation.isEmpty() ? "Chưa có phiên âm hoặc từ loại" : pronunciation);
-            String definition = item.isNull("english_definition") ? "Chưa có định nghĩa." : item.optString("english_definition");
-            String example = item.isNull("example") ? "" : item.optString("example");
-            if (tvMeaning != null) tvMeaning.setText(definition + (example.isEmpty() ? "" : "\nVí dụ: " + example));
+            String english = dictionaryText(item, "english_definition");
+            String vietnamese = dictionaryText(item, "vietnamese_definition");
+            String example = dictionaryText(item, "example");
+            if (tvMeaning != null) {
+                String meaning = vietnamese.isEmpty()
+                        ? (english.isEmpty() ? "Chưa có định nghĩa." : english)
+                        : vietnamese + (english.isEmpty() ? "" : "\n\nTiếng Anh\n" + english);
+                tvMeaning.setText(meaning + (example.isEmpty() ? "" : "\n\nVí dụ: " + example));
+            }
             if (tvRelated != null) {
                 String synonyms = joinWords(item.optJSONArray("synonyms"));
                 String antonyms = joinWords(item.optJSONArray("antonyms"));
@@ -109,6 +132,10 @@ public class DictionaryPopupActivity extends AppCompatActivity {
             }
             if (tvRelated != null) tvRelated.setText("");
         });
+    }
+
+    private String dictionaryText(JSONObject item, String field) {
+        return item.isNull(field) ? "" : item.optString(field, "").trim();
     }
 
     private String joinWords(JSONArray words) {
