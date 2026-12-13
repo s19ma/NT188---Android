@@ -210,7 +210,6 @@ public class VocabularyActivity extends AppCompatActivity {
                 intent.putExtra("VOCAB_SAVED_ID", item.savedId);
                 intent.putExtra("VOCAB_PHONETIC", item.phonetic);
             intent.putExtra("VOCAB_POS", item.pos);
-                intent.putExtra("VOCAB_LEVEL", item.level);
                 intent.putExtra("VOCAB_MEANING", item.meaning);
                 intent.putExtra("VOCAB_EXAMPLE", item.example);
                 intent.putExtra("VOCAB_SYNONYMS", item.synonyms);

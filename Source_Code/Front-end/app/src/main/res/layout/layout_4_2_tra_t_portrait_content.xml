@@ -75,28 +75,6 @@
                 android:singleLine="true"
                 android:ellipsize="end" />
 
-            <!-- FRAME: Box -->
-            <LinearLayout
-                android:orientation="vertical"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-                android:background="@drawable/bg_rounded_box"
-                android:paddingLeft="10dp"
-                android:paddingTop="4dp"
-                android:paddingRight="10dp"
-                android:paddingBottom="4dp">
-
-                <!-- TEXT: B2 -->
-                <TextView
-                    android:text="B2"
-                    android:textSize="11sp"
-                    android:textColor="#FF15803D"
-                    android:gravity="start"
-                    android:textStyle="bold"
-                    android:fontFamily="Inter"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-            </LinearLayout>
         </LinearLayout>
 
         <!-- TEXT: /rɪˈzɪliənt/ · adj. -->

@@ -37,20 +37,17 @@ def search_published_videos(
         "type": "video",
         "id": str(video.id),
         "title": video.title,
-        "subtitle": video.category or video.cefr_level or "Video",
+        "subtitle": video.category or "Video",
     } for video in videos]
 
 
 @router.get("", response_model=List[VideoResponse], summary="Lấy danh sách video đã published (Public)")
 def list_published_videos(
-    cefr_level: Optional[str] = Query(None, description="Lọc theo trình độ CEFR (A1-C2)"),
     category: Optional[str] = Query(None, description="Lọc theo danh mục"),
     db: Session = Depends(get_db),
 ):
     stmt = select(Video).where(Video.status == "published").order_by(Video.created_at.desc())
 
-    if cefr_level:
-        stmt = stmt.where(Video.cefr_level == cefr_level)
     if category:
         stmt = stmt.where(Video.category == category)
 
@@ -62,7 +59,6 @@ def list_published_videos(
             "id": v.id,
             "title": v.title,
             "description": v.description,
-            "cefr_level": v.cefr_level,
             "category": v.category,
             "duration_seconds": v.duration_seconds,
             "blob_name": v.blob_name,
@@ -101,7 +97,6 @@ def get_published_video_detail(
         "id": video.id,
         "title": video.title,
         "description": video.description,
-        "cefr_level": video.cefr_level,
         "category": video.category,
         "duration_seconds": video.duration_seconds,
         "blob_name": video.blob_name,

@@ -43,6 +43,7 @@ class Video(Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Legacy database column kept for existing installations and backups.
     cefr_level: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
     category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     duration_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)

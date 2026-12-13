@@ -5,4 +5,7 @@ Source_Code/Back-end/.env/
 !.env.example
 *.pem
 *.key
+*.ppt
+*.pptx
+*.pptm
 .video-transcription-venv/

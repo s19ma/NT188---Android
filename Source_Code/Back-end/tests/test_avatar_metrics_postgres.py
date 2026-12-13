@@ -23,7 +23,7 @@ def setup():
         pytest.skip('Dedicated local test database required')
     uid, other, video, vocab = uuid4(), uuid4(), uuid4(), uuid4()
     with SessionLocal() as db:
-        db.add_all([User(id=uid,email=f'{uid.hex}@example.com',password_hash='fixture'), User(id=other,email=f'{other.hex}@example.com',password_hash='fixture'), Video(id=video,title='test',blob_name='test',status='published'), Vocabulary(id=vocab,lemma='fixture'+vocab.hex,language_code='en',cefr_level='A1')])
+        db.add_all([User(id=uid,email=f'{uid.hex}@example.com',password_hash='fixture'), User(id=other,email=f'{other.hex}@example.com',password_hash='fixture'), Video(id=video,title='test',blob_name='test',status='published'), Vocabulary(id=vocab,lemma='fixture'+vocab.hex,language_code='en')])
         db.commit()
         db.add(UserVocabulary(user_id=uid,vocabulary_id=vocab)); db.commit()
     active = [uid]
@@ -57,7 +57,7 @@ def test_avatar_validation_and_account_isolation(setup):
     assert client.get('/api/v1/users/me/avatar').content == result.content
 
 
-def test_watch_idempotency_cefr_and_flashcard_due_consistency(setup):
+def test_watch_idempotency_and_flashcard_due_consistency(setup):
     client, active, _, other, video = setup
     key=str(uuid4()); path=f'/api/v1/users/me/progress/{video}/watch-events'
     body={'event_id':key,'duration_ms':12000}
@@ -66,7 +66,8 @@ def test_watch_idempotency_cefr_and_flashcard_due_consistency(setup):
     assert client.post(path,json={**body,'duration_ms':13000}).status_code==409
     stats=client.get('/api/v1/users/me/statistics').json()
     overview=client.get('/api/v1/users/me/flashcards/overview').json()
-    assert stats['watch_time_ms']==12000 and stats['cefr_counts']['A1']==1
+    assert stats['watch_time_ms']==12000
+    assert 'cefr_counts' not in stats
     assert stats['review_accuracy'] is None and stats['due_flashcards']==overview['due']
     card=client.get('/api/v1/users/me/flashcards').json()[0]['id']
     review={'request_id':str(uuid4()),'rating':'again'}

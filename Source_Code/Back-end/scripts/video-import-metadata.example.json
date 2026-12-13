@@ -2,7 +2,6 @@
   "title": "A licensed English lesson",
   "description": "Short description shown in the app.",
   "category": "Learning",
-  "cefr_level": "B1",
   "source_url": "https://example.org/original-video-page",
   "license": "CC BY 4.0",
   "rights_confirmed": true,

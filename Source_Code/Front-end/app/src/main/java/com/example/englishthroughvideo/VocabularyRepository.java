@@ -8,7 +8,7 @@ import java.util.List;
 
 public final class VocabularyRepository {
     public static class VocabItem {
-        public String savedId, vocabularyId, word, phonetic, pos, level, meaning, example, synonyms, learningStatus;
+        public String savedId, vocabularyId, word, phonetic, pos, meaning, example, synonyms, learningStatus;
         public boolean isMastered() { return "learned".equals(learningStatus); }
         public static VocabItem fromSavedResponse(JSONObject row) throws Exception {
             JSONObject vocabulary = row.getJSONObject("vocabulary");
@@ -20,7 +20,6 @@ public final class VocabularyRepository {
             item.pos = text(vocabulary, "part_of_speech");
             item.meaning = text(vocabulary, "definition");
             item.example = text(row, "context_sentence");
-            item.level = "";
             item.synonyms = "";
             item.learningStatus = row.optString("learning_status", "new");
             return item;

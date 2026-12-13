@@ -18,6 +18,4 @@ class LearningStatisticsResponse(BaseModel):
     successful_reviews: int = 0
     review_accuracy: Optional[float] = None
     watch_time_ms: int = 0
-    cefr_counts: dict[str, int] = {}
-    unclassified_words: int = 0
     daily_goal_remaining: int = 0

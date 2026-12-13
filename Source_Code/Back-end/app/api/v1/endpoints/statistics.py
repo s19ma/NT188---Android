@@ -8,7 +8,6 @@ from app.db.database import get_db
 from app.models.learning_progress import LearningProgress
 from app.models.user import User
 from app.models.user_vocabulary import UserVocabulary
-from app.models.vocabulary import Vocabulary
 from app.models.review_event import ReviewEvent
 from app.models.watch_event import WatchEvent
 from app.api.v1.endpoints.vocabulary import get_flashcard_overview
@@ -60,10 +59,6 @@ def get_my_statistics(
     successes = sum(rating_counts.get(rating, 0) for rating in ('hard', 'good', 'easy'))
     watched = db.scalar(select(func.coalesce(func.sum(WatchEvent.duration_ms), 0)).where(
         WatchEvent.user_id == current_user.id)) or 0
-    level_rows = db.execute(select(Vocabulary.cefr_level, func.count()).join(
-        UserVocabulary, UserVocabulary.vocabulary_id == Vocabulary.id).where(
-        UserVocabulary.user_id == current_user.id).group_by(Vocabulary.cefr_level)).all()
-    levels = dict(level_rows)
 
     total_reviews = db.scalar(
         select(func.coalesce(func.sum(UserVocabulary.review_count), 0)).where(
@@ -124,7 +119,5 @@ def get_my_statistics(
         measured_reviews=measured, successful_reviews=successes,
         review_accuracy=round(successes * 100 / measured, 1) if measured else None,
         watch_time_ms=int(watched),
-        cefr_counts={level: int(levels.get(level, 0)) for level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')},
-        unclassified_words=int(levels.get(None, 0)),
         daily_goal_remaining=overview.daily_goal_remaining,
     )

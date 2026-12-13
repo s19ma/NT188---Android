@@ -20,7 +20,6 @@ public class VocabDetailActivity extends AppCompatActivity {
         }
 
         TextView tvWord = findViewById(R.id.tv_detail_word);
-        TextView tvLevel = findViewById(R.id.tv_detail_level);
         TextView tvPhonetic = findViewById(R.id.tv_detail_phonetic);
         TextView tvMeaning = findViewById(R.id.tv_detail_meaning);
         TextView tvExample = findViewById(R.id.tv_detail_example);
@@ -29,7 +28,6 @@ public class VocabDetailActivity extends AppCompatActivity {
         String word = getIntent().getStringExtra("VOCAB_WORD");
         String phonetic = getIntent().getStringExtra("VOCAB_PHONETIC");
         String partOfSpeech = getIntent().getStringExtra("VOCAB_POS");
-        String level = getIntent().getStringExtra("VOCAB_LEVEL");
         String meaning = getIntent().getStringExtra("VOCAB_MEANING");
         String example = getIntent().getStringExtra("VOCAB_EXAMPLE");
         String synonyms = getIntent().getStringExtra("VOCAB_SYNONYMS");
@@ -41,10 +39,6 @@ public class VocabDetailActivity extends AppCompatActivity {
             String pos = partOfSpeech == null ? "" : partOfSpeech.trim();
             String details = pronunciation + (!pronunciation.isEmpty() && !pos.isEmpty() ? "  ·  " : "") + pos;
             tvPhonetic.setText(details.isEmpty() ? "Chưa có phiên âm hoặc từ loại" : details);
-        }
-        if (tvLevel != null) {
-            if (level == null || level.trim().isEmpty()) tvLevel.setVisibility(View.GONE);
-            else tvLevel.setText("Trình độ: " + level);
         }
         if (tvMeaning != null) tvMeaning.setText(meaning == null || meaning.trim().isEmpty() ? "Chưa có nghĩa" : "Nghĩa: " + meaning);
         if (tvExample != null) tvExample.setText(example == null || example.trim().isEmpty() ? "Chưa có câu ngữ cảnh" : example);

@@ -316,7 +316,6 @@ public class HomeActivity extends AppCompatActivity {
             card.setBackgroundResource(R.drawable.bg_card_white);
             card.setClickable(true);
             card.setFocusable(true);
-            String level = video.isNull("cefr_level") ? "" : video.optString("cefr_level", "");
             int padding = Math.round(10 * getResources().getDisplayMetrics().density);
             card.setPadding(padding, padding, padding, padding);
             LinearLayout details = new LinearLayout(this);
@@ -357,7 +356,7 @@ public class HomeActivity extends AppCompatActivity {
             titleView.setTextSize(16);
             titleView.setTypeface(null, android.graphics.Typeface.BOLD);
             details.addView(titleView);
-            if ((tags != null && tags.length() > 0) || !level.isEmpty()) {
+            if (tags != null && tags.length() > 0) {
                 HorizontalScrollView chipScroll = new HorizontalScrollView(this);
                 chipScroll.setHorizontalScrollBarEnabled(false);
                 LinearLayout chipRow = new LinearLayout(this);
@@ -366,11 +365,10 @@ public class HomeActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
                 rowParams.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
                 details.addView(chipScroll, rowParams);
-                if (tags != null) for (int t = 0; t < tags.length(); t++) {
+                for (int t = 0; t < tags.length(); t++) {
                     String tag = tags.optString(t, "");
-                    if (!tag.isEmpty()) addVideoBadge(chipRow, tag, false);
+                    if (!tag.isEmpty()) addVideoBadge(chipRow, tag);
                 }
-                if (!level.isEmpty() && !"null".equals(level)) addVideoBadge(chipRow, level, true);
             }
 
             TextView learningBadge = new TextView(this);
@@ -424,12 +422,12 @@ public class HomeActivity extends AppCompatActivity {
         status.setText(videoList.getChildCount() == 0 ? "Không có video phù hợp." : "");
     }
 
-    private void addVideoBadge(LinearLayout row, String label, boolean level) {
+    private void addVideoBadge(LinearLayout row, String label) {
         TextView badge = new TextView(this);
         badge.setText(label);
         badge.setTextSize(11);
-        badge.setTextColor(level ? Color.parseColor("#15803D") : Color.parseColor("#4338CA"));
-        badge.setBackgroundResource(level ? R.drawable.bg_practice_green : R.drawable.bg_practice_soft);
+        badge.setTextColor(Color.parseColor("#4338CA"));
+        badge.setBackgroundResource(R.drawable.bg_practice_soft);
         int px = Math.round(7 * getResources().getDisplayMetrics().density);
         badge.setPadding(px, px / 3, px, px / 3);
         badge.setSingleLine(true);

@@ -8,7 +8,6 @@ class VideoResponse(BaseModel):
     id: UUID
     title: str
     description: Optional[str] = None
-    cefr_level: Optional[str] = None
     category: Optional[str] = None
     duration_seconds: Optional[int] = None
     blob_name: str

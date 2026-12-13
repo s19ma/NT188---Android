@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import delete, distinct, func, select, true, union_all
+from sqlalchemy import DateTime, column, delete, distinct, func, select, table, true, union_all
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -31,10 +31,6 @@ from app.services.srt_parser import parse_srt
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
 
-class VocabularyLevelUpdate(BaseModel):
-    cefr_level: Literal['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] | None
-
-
 class VocabularyEdit(BaseModel):
     definition: str | None = Field(default=None, max_length=5000)
     vietnamese_definition: str | None = Field(default=None, max_length=5000)
@@ -52,20 +48,10 @@ def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
-@router.patch('/vocabulary/{vocabulary_id}/cefr')
-def update_vocabulary_cefr(vocabulary_id: uuid.UUID, body: VocabularyLevelUpdate, db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
-    word = db.get(Vocabulary, vocabulary_id)
-    if word is None:
-        raise HTTPException(status_code=404, detail='Vocabulary not found')
-    word.cefr_level = body.cefr_level
-    db.commit()
-    return {'id': str(word.id), 'cefr_level': word.cefr_level}
-
-
 def _response(video: Video) -> VideoResponse:
     return VideoResponse(
         id=video.id, title=video.title, description=video.description,
-        cefr_level=video.cefr_level, category=video.category,
+        category=video.category,
         duration_seconds=video.duration_seconds, blob_name=video.blob_name,
         thumbnail_blob_name=video.thumbnail_blob_name, thumbnail_url=None,
         status=video.status, created_at=video.created_at, updated_at=video.updated_at,
@@ -226,6 +212,7 @@ def admin_quiz_report(
     from_date: date | None = None,
     to_date: date | None = None,
     order: Literal["newest", "oldest"] = "newest",
+    scope: Literal["default", "video"] = "default",
     limit: int = Query(25, ge=1, le=100),
     skip: int = Query(0, ge=0),
     db: Session = Depends(get_db),
@@ -234,18 +221,37 @@ def admin_quiz_report(
     if from_date and to_date and from_date > to_date:
         raise HTTPException(422, "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.")
     vietnam = ZoneInfo("Asia/Ho_Chi_Minh")
-    percent = 100.0 * QuizAttempt.score / func.nullif(QuizAttempt.total_questions, 0)
-    filtered = select(
-        QuizAttempt.id, QuizAttempt.user_id, QuizAttempt.score,
-        QuizAttempt.total_questions, QuizAttempt.submitted_at, User.email,
-        percent.label("accuracy"),
-    ).join(User, User.id == QuizAttempt.user_id)
+    if scope == "video":
+        progress = table(
+            "lesson_practice_progress",
+            column("user_id"), column("video_id"), column("quiz_completed"),
+            column("quiz_correct"), column("quiz_total"),
+            column("quiz_completed_at", DateTime(timezone=True)),
+        )
+        quiz = progress.c
+        attempts = (
+            select(
+                quiz.video_id.label("id"), quiz.user_id, quiz.quiz_correct.label("score"),
+                quiz.quiz_total.label("total_questions"), quiz.quiz_completed_at.label("submitted_at"),
+                Video.title.label("video_title"),
+            )
+            .join(Video, Video.id == quiz.video_id)
+            .where(quiz.quiz_completed.is_(True), quiz.quiz_completed_at.is_not(None))
+        )
+    else:
+        attempts = select(
+            QuizAttempt.id, QuizAttempt.user_id, QuizAttempt.score,
+            QuizAttempt.total_questions, QuizAttempt.submitted_at,
+        )
+    attempts = attempts.subquery()
+    percent = 100.0 * attempts.c.score / func.nullif(attempts.c.total_questions, 0)
+    filtered = select(attempts, User.email, percent.label("accuracy")).join(User, User.id == attempts.c.user_id)
     if q.strip():
         filtered = filtered.where(func.lower(User.email).contains(q.strip().lower(), autoescape=True))
     if from_date:
-        filtered = filtered.where(QuizAttempt.submitted_at >= datetime.combine(from_date, time.min, vietnam))
+        filtered = filtered.where(attempts.c.submitted_at >= datetime.combine(from_date, time.min, vietnam))
     if to_date:
-        filtered = filtered.where(QuizAttempt.submitted_at <= datetime.combine(to_date, time.max, vietnam))
+        filtered = filtered.where(attempts.c.submitted_at <= datetime.combine(to_date, time.max, vietnam))
     rows = filtered.cte()
     totals = select(
         func.count().label("total"),
@@ -253,19 +259,22 @@ def admin_quiz_report(
         func.avg(rows.c.accuracy).label("average_accuracy"),
     ).cte()
     sort = rows.c.submitted_at.asc() if order == "oldest" else rows.c.submitted_at.desc()
-    page = select(rows).order_by(sort, rows.c.id).offset(skip).limit(limit).cte()
+    page = select(rows).order_by(sort, rows.c.id, rows.c.user_id).offset(skip).limit(limit).cte()
     sort_page = page.c.submitted_at.asc() if order == "oldest" else page.c.submitted_at.desc()
     result = db.execute(
         select(totals, page).select_from(totals.outerjoin(page, true()))
-        .order_by(sort_page, page.c.id)
+        .order_by(sort_page, page.c.id, page.c.user_id)
     ).mappings().all()
     summary = result[0]
+    fields = ("id", "email", "score", "total_questions", "submitted_at", "accuracy")
+    if scope == "video":
+        fields += ("video_title",)
     return {
         "total": summary["total"],
         "participants": summary["participants"],
         "average_accuracy": summary["average_accuracy"],
         "items": [
-            {key: row[key] for key in ("id", "email", "score", "total_questions", "submitted_at", "accuracy")}
+            {key: row[key] for key in fields}
             for row in result if row["id"] is not None
         ],
     }
@@ -274,14 +283,13 @@ def admin_quiz_report(
 @router.get("/videos", response_model=list[VideoResponse])
 def list_all_videos(
     q: str | None = Query(default=None, max_length=255), category: str | None = None,
-    cefr_level: str | None = None, video_status: str | None = Query(default=None, alias="status"),
+    video_status: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=100, ge=1, le=100), skip: int = Query(default=0, ge=0),
     db: Session = Depends(get_db), _: User = Depends(get_current_admin),
 ):
     stmt = select(Video)
     if q: stmt = stmt.where(Video.title.ilike(f"%{q.strip()}%"))
     if category: stmt = stmt.where(Video.category == category)
-    if cefr_level: stmt = stmt.where(Video.cefr_level == cefr_level)
     if video_status: stmt = stmt.where(Video.status == video_status)
     return [_response(video) for video in db.scalars(stmt.order_by(Video.created_at.desc()).offset(skip).limit(limit)).all()]
 
@@ -290,7 +298,7 @@ def list_all_videos(
 def create_video(payload: AdminVideoCreate, db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
     video_id = uuid.uuid4()
     video = Video(id=video_id, title=payload.title.strip(), description=payload.description,
-                  category=payload.category, cefr_level=payload.cefr_level, duration_seconds=payload.duration_seconds,
+                  category=payload.category, duration_seconds=payload.duration_seconds,
                   blob_name=f"pending/{video_id}.mp4", status="draft")
     db.add(video); db.commit(); db.refresh(video)
     return _response(video)

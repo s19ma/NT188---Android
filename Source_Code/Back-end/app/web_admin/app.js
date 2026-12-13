@@ -37,7 +37,7 @@ async function loadVideos(append=false) {
   const more = $("#more");
   more.disabled = true;
   const q=new URLSearchParams({limit:String(videoPageSize + 1),skip:String(offset)}); const search=$("#search").value.trim(); if(search) q.set("q",search); if($("#status-filter").value) q.set("status",$("#status-filter").value);
-  if($("#video-level").value) q.set("cefr_level",$("#video-level").value); if($("#video-category").value.trim()) q.set("category",$("#video-category").value.trim());
+  if($("#video-category").value.trim()) q.set("category",$("#video-category").value.trim());
   let videos;
   try { videos=await request("/admin/videos?"+q); }
   catch (error) { if (generation === videoGeneration && !append) $("#video-list").textContent = "Không tải được video."; throw error; }
@@ -52,7 +52,7 @@ async function loadVideos(append=false) {
   if (!append) list.replaceChildren();
   const firstNewIndex = list.children.length;
   const page = videos.slice(0, videoPageSize);
-  for(const video of page) { const row=document.createElement("div"); row.className="video"; const details=document.createElement("div"); const title=document.createElement("strong"); title.textContent=video.title; const badge=document.createElement("span"); badge.className="badge"; badge.dataset.status=video.status; badge.textContent=({published:"Đã xuất bản",draft:"Bản nháp",archived:"Đã lưu trữ"})[video.status] || video.status; const info=document.createElement("small"); info.textContent="  "+(video.category || "Chưa có danh mục")+" · "+(video.cefr_level || "Chưa có trình độ"); details.append(title,badge,info); const edit=document.createElement("button"); edit.className="secondary"; edit.textContent="Quản lý"; edit.onclick=()=>run(async()=>{const loading=editVideo(video); $("#editor-title").focus(); await loading;}); row.append(details,edit); list.append(row); }
+  for(const video of page) { const row=document.createElement("div"); row.className="video"; const details=document.createElement("div"); const title=document.createElement("strong"); title.textContent=video.title; const badge=document.createElement("span"); badge.className="badge"; badge.dataset.status=video.status; badge.textContent=({published:"Đã xuất bản",draft:"Bản nháp",archived:"Đã lưu trữ"})[video.status] || video.status; const info=document.createElement("small"); info.textContent="  "+(video.category || "Chưa có danh mục"); details.append(title,badge,info); const edit=document.createElement("button"); edit.className="secondary"; edit.textContent="Quản lý"; edit.onclick=()=>run(async()=>{const loading=editVideo(video); $("#editor-title").focus(); await loading;}); row.append(details,edit); list.append(row); }
   offset += page.length;
   more.hidden = videos.length <= videoPageSize;
   if (append && page.length && !list.closest("[hidden]")) {
@@ -65,7 +65,7 @@ async function loadVideos(append=false) {
   }
   if(!offset) list.textContent="Chưa có video phù hợp.";
 }
-async function editVideo(video) { selected=video.id; const id=video.id; const form=$("#video-form"); for(const key of ["title","description","category","cefr_level","duration_seconds"]) form.elements[key].value=video[key] ?? ""; $("#editor-mode").textContent="Đang chỉnh sửa: " + video.title; $("#save-video").textContent="Lưu thông tin"; $("#cancel-edit").hidden=false; $("#assets").hidden=false; $("#summary").value=""; $("#key-points").value=""; $("#save-summary").disabled=true; document.querySelectorAll('#assets input[type="file"]').forEach(input=>input.value=""); try { const summary=await request(`/admin/videos/${id}/summary`); if(selected!==id)return; $("#summary").value=summary.summary_text||""; $("#key-points").value=(summary.key_points||[]).join("\n"); $("#save-summary").disabled=false; } catch(error) { if(selected!==id)return; if(error.status===404) {$("#save-summary").disabled=false;} else {notice("Không tải được tóm tắt; chưa thể lưu để tránh ghi đè. " + error.message);} } }
+async function editVideo(video) { selected=video.id; const id=video.id; const form=$("#video-form"); for(const key of ["title","description","category","duration_seconds"]) form.elements[key].value=video[key] ?? ""; $("#editor-mode").textContent="Đang chỉnh sửa: " + video.title; $("#save-video").textContent="Lưu thông tin"; $("#cancel-edit").hidden=false; $("#assets").hidden=false; $("#summary").value=""; $("#key-points").value=""; $("#save-summary").disabled=true; document.querySelectorAll('#assets input[type="file"]').forEach(input=>input.value=""); try { const summary=await request(`/admin/videos/${id}/summary`); if(selected!==id)return; $("#summary").value=summary.summary_text||""; $("#key-points").value=(summary.key_points||[]).join("\n"); $("#save-summary").disabled=false; } catch(error) { if(selected!==id)return; if(error.status===404) {$("#save-summary").disabled=false;} else {notice("Không tải được tóm tắt; chưa thể lưu để tránh ghi đè. " + error.message);} } }
 function clearEditor() { selected=null; $("#video-form").reset(); $("#editor-mode").textContent="Tạo bản nháp mới, tải tài nguyên rồi xuất bản."; $("#save-video").textContent="Tạo bản nháp"; $("#cancel-edit").hidden=true; $("#assets").hidden=true; }
 async function run(action) { notice(""); try { await action(); } catch(error) { notice(error.message || "Không thể kết nối máy chủ."); } }
 $("#login-form").onsubmit = event => {
@@ -102,7 +102,7 @@ $("#more").onclick=()=>run(()=>loadVideos(true));
 let searchTimer; $("#search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>run(()=>loadVideos()),300);};
 $("#status-filter").onchange=()=>run(()=>loadVideos());
 $("#cancel-edit").onclick=clearEditor;
-$("#video-form").onsubmit=event=>{event.preventDefault();run(async()=>{const f=event.currentTarget.elements; const payload={title:f.title.value.trim(),description:f.description.value.trim()||null,category:f.category.value.trim()||null,cefr_level:f.cefr_level.value||null,duration_seconds:f.duration_seconds.value ? Number(f.duration_seconds.value) : null}; const saved=await request(selected ? `/admin/videos/${selected}` : "/admin/videos",jsonOptions(selected?"PATCH":"POST",payload)); await editVideo(saved); await loadVideos(); notice("Đã lưu. Tiếp tục tải tệp cho video này.");});};
+$("#video-form").onsubmit=event=>{event.preventDefault();run(async()=>{const f=event.currentTarget.elements; const payload={title:f.title.value.trim(),description:f.description.value.trim()||null,category:f.category.value.trim()||null,duration_seconds:f.duration_seconds.value ? Number(f.duration_seconds.value) : null}; const saved=await request(selected ? `/admin/videos/${selected}` : "/admin/videos",jsonOptions(selected?"PATCH":"POST",payload)); await editVideo(saved); await loadVideos(); notice("Đã lưu. Tiếp tục tải tệp cho video này.");});};
 document.querySelectorAll("[data-upload]").forEach(button=>button.onclick=()=>run(async()=>{if(!selected) throw new Error("Hãy chọn video trước."); const type=button.dataset.upload; const file=$(`#${type}-file`).files[0]; if(!file) throw new Error("Hãy chọn tệp trước khi tải lên."); const data=new FormData(); data.append("file",file); button.disabled=true; try {await request(`/admin/videos/${selected}/upload-${type}`,{method:"POST",body:data}); notice(`Đã tải ${type} thành công.`);} finally {button.disabled=false;} }));
 $("#save-summary").onclick=()=>run(async()=>{const key_points=$("#key-points").value.split("\n").map(s=>s.trim()).filter(Boolean); if(!key_points.length) throw new Error("Hãy nhập ít nhất một ý chính."); await request(`/admin/videos/${selected}/summary`,jsonOptions("PUT",{summary_text:$("#summary").value.trim()||null,key_points,source:"manual"})); notice("Đã lưu tóm tắt.");});
 $("#publish").onclick=()=>run(async()=>{await request(`/admin/videos/${selected}/publish`,{method:"POST"}); await loadVideos();notice("Đã xuất bản video.");});
@@ -181,7 +181,7 @@ async function loadUserActivity(append) {
   let more=$("#more-users");if(!more){more=document.createElement("button");more.id="more-users";more.className="secondary";more.textContent="Tải thêm người dùng";more.onclick=()=>run(()=>loadUserActivity(true));list.after(more);}more.hidden=data.users.length<50;
 }
 $("#load-users").onclick=()=>run(()=>loadUserActivity(false));
-const videoFilters=document.createElement("div");videoFilters.className="row";videoFilters.innerHTML='<label>Trình độ<select id="video-level"><option value="">Tất cả</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label><label>Danh mục<input id="video-category" placeholder="Nhập danh mục chính xác"></label>';$("#video-list").before(videoFilters);$("#video-level").onchange=()=>run(()=>loadVideos());$("#video-category").onchange=()=>run(()=>loadVideos());
+const videoFilters=document.createElement("div");videoFilters.className="row";videoFilters.innerHTML='<label>Danh mục<input id="video-category" placeholder="Nhập danh mục chính xác"></label>';$("#video-list").before(videoFilters);$("#video-category").onchange=()=>run(()=>loadVideos());
 const userFilters=document.createElement("div");userFilters.className="row";userFilters.innerHTML='<label>Trạng thái<select id="user-status"><option value="">Tất cả</option><option value="active">Hoạt động</option><option value="inactive">Đã khóa</option></select></label><label>Hoạt động gần đây<select id="user-recent"><option value="">Tất cả</option><option value="1">24 giờ</option><option value="7">7 ngày</option><option value="30">30 ngày</option></select></label>';$("#load-users").before(userFilters);
 const insights=document.createElement("section");insights.className="card distribution";insights.innerHTML='<h2>Xu hướng 14 ngày</h2><p>Mỗi dòng là một ngày theo giờ Việt Nam. Cột chuỗi học chỉ đếm người đạt điều kiện ghi nhận chuỗi trong ngày đó.</p><div id="trend-list"></div><h2>Cảnh báo bản nháp</h2><p>Kiểm tra thông tin đã lưu; không xác nhận sự tồn tại của file trên Blob.</p><div id="warnings-list"></div>';$("#learning-stats").after(insights);
 async function loadTrends() {
@@ -256,6 +256,7 @@ let quizFilters = new URLSearchParams();
 async function loadQuiz(skip = 0) {
   const generation = ++quizGeneration;
   const params = new URLSearchParams(quizFilters);
+  params.set("scope", "video");
   params.set("limit", String(quizPageSize));
   params.set("skip", String(skip));
   $("#quiz-state").textContent = "Đang tải lịch sử…";
@@ -266,7 +267,7 @@ async function loadQuiz(skip = 0) {
     if (skip && skip >= data.total) return loadQuiz(Math.max(0, Math.floor((data.total - 1) / quizPageSize) * quizPageSize));
     quizOffset = skip;
     const metrics = [
-      ["Lượt làm", quizNumber.format(data.total)],
+      ["Kết quả theo video", quizNumber.format(data.total)],
       ["Người tham gia", quizNumber.format(data.participants)],
       ["Tỷ lệ đúng trung bình", data.average_accuracy == null ? "—" : quizNumber.format(data.average_accuracy) + "%"],
     ];
@@ -282,14 +283,14 @@ async function loadQuiz(skip = 0) {
     }));
     $("#quiz-list").replaceChildren(...data.items.map(attempt => {
       const row = document.createElement("tr");
-      const values = [attempt.email, attempt.score + "/" + attempt.total_questions,
+      const values = [attempt.video_title, attempt.email, attempt.score + "/" + attempt.total_questions,
         attempt.accuracy == null ? "—" : quizNumber.format(attempt.accuracy) + "%",
         attempt.submitted_at ? quizDate.format(new Date(attempt.submitted_at)) : "—"];
       values.forEach(value => { row.insertCell().textContent = value; });
       return row;
     }));
-    $("#quiz-state").textContent = data.total ? "" : "Không có lượt làm phù hợp.";
-    $("#quiz-range").textContent = data.total ? `${skip + 1}–${skip + data.items.length} / ${data.total} lượt` : "0 lượt";
+    $("#quiz-state").textContent = data.total ? "" : "Không có kết quả trắc nghiệm video phù hợp.";
+    $("#quiz-range").textContent = data.total ? `${skip + 1}–${skip + data.items.length} / ${data.total} kết quả` : "0 kết quả";
     $("#quiz-prev").disabled = skip === 0;
     $("#quiz-next").disabled = skip + data.items.length >= data.total;
   } catch (error) {

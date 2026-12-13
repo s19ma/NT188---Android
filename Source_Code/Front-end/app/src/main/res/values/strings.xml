@@ -50,7 +50,6 @@
     <string name="chi_ti_t_video">Chi tiết video</string>
     <string name="s_a_transcript">Sửa transcript</string>
     <string name="resilient">resilient</string>
-    <string name="b2">B2</string>
     <string name="str_r_z_li_nt_adj">/rɪˈzɪliənt/  ·  adj.</string>
     <string name="ngh_a_trong_ng_c_nh">NGHĨA TRONG NGỮ CẢNH</string>
     <string name="ki_n_c_ng_mau_ph_c_h_i_sau_k">kiên cường, mau phục hồi sau khó khăn</string>
@@ -98,7 +97,6 @@
     <string name="str_86">86%</string>
     <string name="watch_time">Watch time</string>
     <string name="str_14h">14h</string>
-    <string name="t_v_ng_theo_cefr">Từ vựng theo CEFR</string>
     <string name="a1">A1</string>
     <string name="a2">A2</string>
     <string name="b1">B1</string>
@@ -123,7 +121,6 @@
     <string name="mp4_mov_t_i_a_500mb">MP4, MOV · tối đa 500MB</string>
     <string name="ti_u">TIÊU ĐỀ</string>
     <string name="nh_p_ti_u_video">Nhập tiêu đề video</string>
-    <string name="tr_nh">Trình độ</string>
     <string name="daily_english_mp4_ang_t_i_4">daily_english.mp4 · Đang tải 45%</string>
     <string name="t_i_l_n">Tải lên</string>
     <string name="ch_ch_nh">CHỦ ĐỀ CHÍNH</string>
@@ -264,7 +261,6 @@ you want to logout ?</string>
     <string name="word">challenge</string>
     <string name="phonetic">/ˌprɒdʌkˈtɪvəti/</string>
     <string name="noun">noun</string>
-    <string name="tr_nh_b1">Trình độ: B1</string>
     <string name="meaning">năng suất, hiệu quả làm việc</string>
     <string name="example">Good time management can improve
 your productivity.

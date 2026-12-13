@@ -55,7 +55,6 @@ def register(
         display_name=user_in.display_name,
         native_language=user_in.native_language,
         target_language=user_in.target_language,
-        cefr_level=user_in.cefr_level,
         email_verified=False,
     )
 

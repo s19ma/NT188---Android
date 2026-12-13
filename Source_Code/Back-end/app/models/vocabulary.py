@@ -33,6 +33,7 @@ class Vocabulary(Base):
     language_code: Mapped[str] = mapped_column(
         String(10), nullable=False, server_default="en"
     )
+    # Legacy database column kept for existing installations and backups.
     cefr_level: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
     phonetic: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     part_of_speech: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)

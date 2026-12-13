@@ -41,6 +41,7 @@ class User(Base):
     target_language: Mapped[Optional[str]] = mapped_column(
         String(10), nullable=True, server_default="en"
     )
+    # Legacy database column kept for existing installations and backups.
     cefr_level: Mapped[Optional[str]] = mapped_column(
         String(2), nullable=True, server_default="B1"
     )

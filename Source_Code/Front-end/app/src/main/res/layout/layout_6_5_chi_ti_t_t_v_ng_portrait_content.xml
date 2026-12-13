@@ -65,17 +65,6 @@
                         android:textStyle="bold"
                         android:fontFamily="Inter" />
 
-                    <TextView
-                        android:id="@+id/tv_detail_level"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Trình độ: B1"
-                        android:textColor="#FF4F46E5"
-                        android:background="@drawable/bg_chip_unselected"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView

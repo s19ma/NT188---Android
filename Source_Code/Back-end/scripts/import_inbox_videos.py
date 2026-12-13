@@ -36,7 +36,6 @@ from app.services.srt_parser import parse_srt
 logger = logging.getLogger(__name__)
 VIDEO_EXTENSIONS = {".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime"}
 IMAGE_EXTENSIONS = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-CEFR_LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
 
 
 def _single_file(folder: Path, stem: str, allowed: dict[str, str]) -> tuple[Path, str]:
@@ -74,9 +73,6 @@ def _metadata(folder: Path) -> dict:
             raise ValueError(f"metadata.{field} is required")
     if data.get("rights_confirmed") is not True:
         raise ValueError("metadata.rights_confirmed must be true before import")
-    level = data.get("cefr_level")
-    if level is not None and level not in CEFR_LEVELS:
-        raise ValueError("metadata.cefr_level must be A1, A2, B1, B2, C1, or C2")
     if not isinstance(data.get("summary", {}), dict):
         raise ValueError("metadata.summary must be an object when supplied")
     return data
@@ -160,7 +156,7 @@ def import_folder(folder: Path, *, dry_run: bool = False, draft: bool = False,
 
         video = Video(
             id=video_id, title=metadata["title"].strip(), description=_append_attribution(metadata.get("description"), metadata),
-            category=metadata.get("category"), cefr_level=metadata.get("cefr_level"), duration_seconds=duration,
+            category=metadata.get("category"), duration_seconds=duration,
             blob_name=video_blob, thumbnail_blob_name=thumbnail_blob, status="draft" if draft else "published",
         )
         db.add(video)
